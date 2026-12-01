@@ -241,7 +241,7 @@ export default function AwardTable({
                       ) : (
                         <button
                           type="button"
-                          className="btn btn-outline-danger"
+                          className="btn btn-outline-secondary"
                           onClick={() => onArchive(award)}
                           title="Archive Award"
                           aria-label={`Archive ${award.title?.en}`}
@@ -249,6 +249,16 @@ export default function AwardTable({
                           <i className="bi bi-archive-fill"></i>
                         </button>
                       )}
+
+                      <button
+                        type="button"
+                        className="btn btn-outline-danger"
+                        onClick={() => onDelete(award)}
+                        title="Delete Permanently"
+                        aria-label={`Delete ${award.title?.en}`}
+                      >
+                        <i className="bi bi-trash-fill"></i>
+                      </button>
 
                       {award.status === 'archived' && (
                         <button

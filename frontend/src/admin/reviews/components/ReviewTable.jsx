@@ -279,18 +279,16 @@ export default function ReviewTable({
                         </button>
                       )}
 
-                      {/* Delete (only for archived or rejected) */}
-                      {(rev.status === 'archived' || rev.status === 'rejected') && (
-                        <button
-                          type="button"
-                          className="btn btn-danger"
-                          onClick={() => onDelete(rev)}
-                          title="Delete Permanently"
-                          aria-label={`Permanently delete review from ${rev.customerDisplayName}`}
-                        >
-                          <i className="bi bi-trash-fill"></i>
-                        </button>
-                      )}
+                      {/* Delete Permanently */}
+                      <button
+                        type="button"
+                        className="btn btn-outline-danger"
+                        onClick={() => onDelete(rev)}
+                        title="Delete Permanently"
+                        aria-label={`Permanently delete review from ${rev.customerDisplayName}`}
+                      >
+                        <i className="bi bi-trash-fill"></i>
+                      </button>
                     </div>
                   </td>
                 </tr>

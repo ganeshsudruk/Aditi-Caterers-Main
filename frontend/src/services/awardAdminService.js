@@ -53,9 +53,16 @@ export async function createAward(data) {
     status: data.status || 'draft',
   };
 
-  const res = await api.post('/admin/awards', payload);
+  const res = await api.post('/admin/awards', { ...payload, status: payload.status === 'unpublished' ? 'unpublished' : 'draft' });
   if (res?.data?.success && res.data.data) {
-    return mapBackendAward(res.data.data);
+    const created = mapBackendAward(res.data.data);
+    if (data.status === 'published' && created?.id) {
+      const pubRes = await api.patch(`/admin/awards/${created.id}/publish`);
+      if (pubRes?.data?.success && pubRes.data.data) {
+        return mapBackendAward(pubRes.data.data);
+      }
+    }
+    return created;
   }
   throw new Error(res?.data?.message || 'Failed to create award in database');
 }
@@ -63,25 +70,40 @@ export async function createAward(data) {
 export async function updateAward(id, data) {
   const res = await api.put(`/admin/awards/${id}`, data);
   if (res?.data?.success && res.data.data) {
-    return mapBackendAward(res.data.data);
+    const updated = mapBackendAward(res.data.data);
+    if (data.status && data.status !== updated.status) {
+      return updateAwardStatus(id, data.status);
+    }
+    return updated;
   }
   throw new Error(res?.data?.message || `Failed to update award ${id}`);
 }
 
 export async function updateAwardStatus(id, newStatus) {
-  const res = await api.patch(`/admin/awards/${id}/status`, { status: newStatus });
+  let res;
+  if (newStatus === 'published') {
+    res = await api.patch(`/admin/awards/${id}/publish`);
+  } else if (newStatus === 'unpublished') {
+    res = await api.patch(`/admin/awards/${id}/unpublish`);
+  } else if (newStatus === 'archived') {
+    res = await api.patch(`/admin/awards/${id}/archive`);
+  } else if (newStatus === 'draft') {
+    res = await api.patch(`/admin/awards/${id}/restore`);
+  } else {
+    res = await api.patch(`/admin/awards/${id}/status`, { status: newStatus });
+  }
   if (res?.data?.success && res.data.data) {
     return mapBackendAward(res.data.data);
   }
-  throw new Error(res?.data?.message || `Failed to update status`);
+  throw new Error(res?.data?.message || 'Failed to update status');
 }
 
 export async function deleteAward(id) {
-  const res = await api.delete(`/admin/awards/${id}`);
+  const res = await api.delete(`/admin/awards/${id}/permanent`);
   if (res?.data?.success) {
     return true;
   }
-  throw new Error(res?.data?.message || `Failed to delete award`);
+  throw new Error(res?.data?.message || 'Failed to delete award');
 }
 
 export async function reorderAward(id, direction) {

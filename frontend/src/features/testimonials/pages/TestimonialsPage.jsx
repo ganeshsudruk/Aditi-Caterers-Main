@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
 import SectionHeading from '../../../components/common/SectionHeading';
 import api from '../../../services/api';
+import AddReviewModal from '../components/AddReviewModal';
 
 export default function TestimonialsPage() {
   const { language, t } = useLanguage();
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showAddModal, setShowAddModal] = useState(false);
 
   useEffect(() => {
     document.title = language === 'mr' ? 'ग्राहक अभिप्राय | अदिती केटरर्स' : 'Customer Reviews | Aditi Caterers';
@@ -16,11 +18,13 @@ export default function TestimonialsPage() {
     let isMounted = true;
     setLoading(true);
 
-    api.get('/reviews/public/all')
+    api.get('/public/reviews')
       .then((res) => {
         if (isMounted && res?.data) {
           const list = Array.isArray(res.data.data) ? res.data.data : (Array.isArray(res.data) ? res.data : []);
-          setReviews(list.filter((r) => r.status === 'published' && r.consent?.granted));
+          setReviews(
+            list.filter((r) => (r.status === 'published' || r.status === 'approved') && r.consent?.granted)
+          );
           setLoading(false);
         }
       })
@@ -49,6 +53,19 @@ export default function TestimonialsPage() {
           }
           centered={true}
         />
+
+        {/* Add Your Review Button */}
+        <div className="text-center mb-4">
+          <button
+            type="button"
+            className="btn text-white rounded-pill px-4 py-2 shadow-sm"
+            style={{ backgroundColor: '#641e2b' }}
+            onClick={() => setShowAddModal(true)}
+          >
+            <i className="bi bi-pencil-square me-2"></i>
+            {language === 'mr' ? 'तुमचा अभिप्राय द्या' : 'Add Your Review'}
+          </button>
+        </div>
 
         {/* Reviews Grid */}
         {loading ? (
@@ -146,6 +163,12 @@ export default function TestimonialsPage() {
           </div>
         )}
       </div>
+
+      <AddReviewModal
+        show={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        language={language}
+      />
     </div>
   );
 }

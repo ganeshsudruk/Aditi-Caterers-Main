@@ -261,7 +261,7 @@ exports.approveReview = async (req, res, next) => {
   try {
     const review = await Review.findByIdAndUpdate(
       req.params.id,
-      { status: 'approved', approvedAt: new Date() },
+      { status: 'published', approvedAt: new Date(), publishedAt: new Date() },
       { new: true }
     ).lean();
     if (!review) return res.status(404).json({ success: false, message: 'Review not found.' });
@@ -397,13 +397,13 @@ exports.deleteReview = async (req, res, next) => {
 exports.getPublicReviews = async (req, res, next) => {
   try {
     const { eventType, limit = 50 } = req.query;
-    const query = { status: 'published', 'consent.granted': true };
+    const query = { status: { $in: ['published', 'approved'] }, 'consent.granted': true };
     if (eventType && eventType !== 'all') query.eventType = eventType;
 
     const reviews = await Review.find(query)
       .sort({ displayOrder: 1, reviewDate: -1 })
       .limit(parseInt(limit, 10))
-      .select('-internalNotes -sourceReference -consent.evidenceReference -createdBy -updatedBy -approvedBy -publishedBy -__v')
+      .select('-mobileNumber -email -internalNotes -sourceReference -consent.evidenceReference -createdBy -updatedBy -approvedBy -publishedBy -__v')
       .lean();
 
     const formatted = reviews.map((r) => {
@@ -426,15 +426,112 @@ exports.getPublicReviews = async (req, res, next) => {
 };
 
 /**
+ * POST /api/public/reviews
+ * Public customer review submission (always saved as pending)
+ */
+exports.submitPublicReview = async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const customerName = String(body.customerName || body.customerDisplayName || '').trim();
+    const mobileNumber = String(body.mobileNumber || body.phone || '').trim();
+    const email = String(body.email || '').trim().toLowerCase();
+    const rawRating = Number(body.rating);
+    const reviewMessage = String(
+      body.reviewMessage || body.message || body.reviewText?.original || ''
+    ).trim();
+    const consentGranted = body.consent === true || body.consent?.granted === true;
+    const eventType = String(body.eventType || '').trim().slice(0, 80);
+    const eventDate = body.eventDate ? new Date(body.eventDate) : null;
+
+    if (!customerName || customerName.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Customer name is required and must be 100 characters or fewer.',
+      });
+    }
+
+    const digitsOnly = mobileNumber.replace(/\D/g, '');
+    if (!mobileNumber || digitsOnly.length < 10 || digitsOnly.length > 15) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid 10-digit mobile number is required.',
+      });
+    }
+
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a valid email address.',
+      });
+    }
+
+    if (!Number.isInteger(rawRating) || rawRating < 1 || rawRating > 5) {
+      return res.status(400).json({
+        success: false,
+        message: 'Rating must be a whole number between 1 and 5.',
+      });
+    }
+
+    if (!reviewMessage || reviewMessage.length < 10 || reviewMessage.length > 2000) {
+      return res.status(400).json({
+        success: false,
+        message: 'Review message must be between 10 and 2000 characters.',
+      });
+    }
+
+    if (!consentGranted) {
+      return res.status(400).json({
+        success: false,
+        message: 'Consent is required to submit a review.',
+      });
+    }
+
+    const review = await Review.create({
+      customerDisplayName: customerName,
+      mobileNumber,
+      email,
+      reviewText: {
+        original: reviewMessage,
+        originalLanguage: body.originalLanguage || 'en',
+        en: body.originalLanguage === 'mr' ? '' : reviewMessage,
+        mr: body.originalLanguage === 'mr' ? reviewMessage : '',
+      },
+      rating: rawRating,
+      eventType,
+      eventDate: eventDate && !Number.isNaN(eventDate.getTime()) ? eventDate : null,
+      reviewDate: new Date(),
+      source: 'website',
+      consent: {
+        granted: true,
+        grantedAt: new Date(),
+        displayNamePermission: 'full_name',
+      },
+      status: 'pending',
+      isFeatured: false,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Thank you! Your review has been submitted and is awaiting approval.',
+      data: {
+        _id: review._id,
+        status: review.status,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
  * GET /api/public/reviews/featured
  */
 exports.getPublicFeaturedReviews = async (req, res, next) => {
   try {
-    const query = { status: 'published', isFeatured: true, 'consent.granted': true };
+    const query = { status: { $in: ['published', 'approved'] }, isFeatured: true, 'consent.granted': true };
     const reviews = await Review.find(query)
       .sort({ displayOrder: 1, reviewDate: -1 })
-      .limit(10)
-      .select('-internalNotes -sourceReference -consent.evidenceReference -createdBy -updatedBy -approvedBy -publishedBy -__v')
+      .select('-mobileNumber -email -internalNotes -sourceReference -consent.evidenceReference -createdBy -updatedBy -approvedBy -publishedBy -__v')
       .lean();
 
     const formatted = reviews.map((r) => {
@@ -451,6 +548,104 @@ exports.getPublicFeaturedReviews = async (req, res, next) => {
     });
 
     res.status(200).json({ success: true, data: formatted });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * POST /api/public/reviews
+ * Public customer review submission (always saved as pending)
+ */
+exports.submitPublicReview = async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const customerName = String(body.customerName || body.customerDisplayName || '').trim();
+    const mobileNumber = String(body.mobileNumber || body.phone || '').trim();
+    const email = String(body.email || '').trim().toLowerCase();
+    const rawRating = Number(body.rating);
+    const reviewMessage = String(
+      body.reviewMessage || body.message || body.reviewText?.original || ''
+    ).trim();
+    const consentGranted = body.consent === true || body.consent?.granted === true;
+    const eventType = String(body.eventType || '').trim().slice(0, 80);
+    const eventDate = body.eventDate ? new Date(body.eventDate) : null;
+
+    if (!customerName || customerName.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Customer name is required and must be 100 characters or fewer.',
+      });
+    }
+
+    const digitsOnly = mobileNumber.replace(/\D/g, '');
+    if (!mobileNumber || digitsOnly.length < 10 || digitsOnly.length > 15) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid 10-digit mobile number is required.',
+      });
+    }
+
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a valid email address.',
+      });
+    }
+
+    if (!Number.isInteger(rawRating) || rawRating < 1 || rawRating > 5) {
+      return res.status(400).json({
+        success: false,
+        message: 'Rating must be a whole number between 1 and 5.',
+      });
+    }
+
+    if (!reviewMessage || reviewMessage.length < 10 || reviewMessage.length > 2000) {
+      return res.status(400).json({
+        success: false,
+        message: 'Review message must be between 10 and 2000 characters.',
+      });
+    }
+
+    if (!consentGranted) {
+      return res.status(400).json({
+        success: false,
+        message: 'Consent is required to submit a review.',
+      });
+    }
+
+    const review = await Review.create({
+      customerDisplayName: customerName,
+      mobileNumber,
+      email,
+      reviewText: {
+        original: reviewMessage,
+        originalLanguage: body.originalLanguage || 'en',
+        en: body.originalLanguage === 'mr' ? '' : reviewMessage,
+        mr: body.originalLanguage === 'mr' ? reviewMessage : '',
+      },
+      rating: rawRating,
+      eventType,
+      eventDate: eventDate && !Number.isNaN(eventDate.getTime()) ? eventDate : null,
+      reviewDate: new Date(),
+      source: 'website',
+      consent: {
+        granted: true,
+        grantedAt: new Date(),
+        displayNamePermission: 'full_name',
+      },
+      status: 'pending',
+      isFeatured: false,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Thank you! Your review has been submitted and is awaiting approval.',
+      data: {
+        _id: review._id,
+        status: review.status,
+      },
+    });
   } catch (err) {
     next(err);
   }

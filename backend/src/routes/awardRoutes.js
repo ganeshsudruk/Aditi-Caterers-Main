@@ -1,23 +1,132 @@
 const express = require('express');
 const router = express.Router();
 const awardController = require('../controllers/awardController');
+const authMiddleware = require('../middleware/authMiddleware');
+const roleMiddleware = require('../middleware/roleMiddleware');
+const validateMiddleware = require('../middleware/validateMiddleware');
+const {
+  createAwardValidator,
+  updateAwardValidator,
+  awardIdParamValidator,
+  reorderAwardsValidator,
+} = require('../validators/awardValidator');
 
-// Admin routes
-router.get('/', awardController.getAdminAwards);
-router.post('/', awardController.createAward);
-router.patch('/reorder', awardController.reorderAwards);
-router.get('/:id', awardController.getAwardById);
-router.put('/:id', awardController.updateAward);
-router.patch('/:id', awardController.updateAward);
-router.patch('/:id/status', awardController.updateAwardStatus);
-router.patch('/:id/order', awardController.updateAwardOrder);
-router.patch('/:id/featured', awardController.updateAwardFeatured);
-router.post('/:id/restore', awardController.restoreAward);
-router.delete('/:id', awardController.deleteAward);
+router.use(authMiddleware);
 
-// Public routes
-router.get('/public/all', awardController.getPublicAwards);
-router.get('/public/featured', awardController.getPublicFeaturedAwards);
-router.get('/public/categories', awardController.getPublicAwardCategories);
+router.get(
+  '/stats',
+  roleMiddleware('superadmin', 'owner', 'admin', 'manager', 'editor', 'staff'),
+  awardController.getAwardStats
+);
+
+router.get(
+  '/',
+  roleMiddleware('superadmin', 'owner', 'admin', 'manager', 'editor', 'staff'),
+  awardController.getAdminAwards
+);
+
+router.post(
+  '/',
+  roleMiddleware('superadmin', 'owner', 'admin', 'editor'),
+  createAwardValidator,
+  validateMiddleware,
+  awardController.createAward
+);
+
+router.patch(
+  '/reorder',
+  roleMiddleware('superadmin', 'owner', 'admin', 'editor'),
+  reorderAwardsValidator,
+  validateMiddleware,
+  awardController.reorderAwards
+);
+
+router.get(
+  '/:id',
+  roleMiddleware('superadmin', 'owner', 'admin', 'manager', 'editor', 'staff'),
+  awardIdParamValidator,
+  validateMiddleware,
+  awardController.getAwardById
+);
+
+router.put(
+  '/:id',
+  roleMiddleware('superadmin', 'owner', 'admin', 'editor'),
+  updateAwardValidator,
+  validateMiddleware,
+  awardController.updateAward
+);
+
+router.patch(
+  '/:id',
+  roleMiddleware('superadmin', 'owner', 'admin', 'editor'),
+  updateAwardValidator,
+  validateMiddleware,
+  awardController.updateAward
+);
+
+router.patch(
+  '/:id/publish',
+  roleMiddleware('superadmin', 'owner', 'admin', 'editor'),
+  awardIdParamValidator,
+  validateMiddleware,
+  awardController.publishAward
+);
+
+router.patch(
+  '/:id/unpublish',
+  roleMiddleware('superadmin', 'owner', 'admin', 'editor'),
+  awardIdParamValidator,
+  validateMiddleware,
+  awardController.unpublishAward
+);
+
+router.patch(
+  '/:id/archive',
+  roleMiddleware('superadmin', 'owner', 'admin', 'editor'),
+  awardIdParamValidator,
+  validateMiddleware,
+  awardController.archiveAward
+);
+
+router.patch(
+  '/:id/restore',
+  roleMiddleware('superadmin', 'owner', 'admin', 'editor'),
+  awardIdParamValidator,
+  validateMiddleware,
+  awardController.restoreAward
+);
+
+router.post(
+  '/:id/restore',
+  roleMiddleware('superadmin', 'owner', 'admin', 'editor'),
+  awardIdParamValidator,
+  validateMiddleware,
+  awardController.restoreAward
+);
+
+router.patch(
+  '/:id/status',
+  roleMiddleware('superadmin', 'owner', 'admin', 'editor'),
+  awardIdParamValidator,
+  validateMiddleware,
+  awardController.updateAwardStatus
+);
+
+router.delete(
+  '/:id',
+  roleMiddleware('superadmin', 'owner', 'admin'),
+  awardIdParamValidator,
+  validateMiddleware,
+  awardController.deleteAward
+);
+
+router.delete(
+  '/:id/permanent',
+  roleMiddleware('superadmin', 'owner', 'admin'),
+  awardIdParamValidator,
+  validateMiddleware,
+  awardController.deleteAward
+);
 
 module.exports = router;

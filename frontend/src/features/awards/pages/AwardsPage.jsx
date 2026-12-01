@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
+import api from '../../../services/api';
 
 import '../styles/awards.css';
 
@@ -29,44 +30,20 @@ export default function AwardsPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  // Fetch published awards from API
+  // Fetch published awards from MongoDB via backend API (no localStorage fallback)
   const fetchAwards = useCallback(() => {
     setLoading(true);
     setError(false);
 
-    fetch('/api/awards')
+    api
+      .get('/public/awards', { params: { limit: 100 } })
       .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((data) => {
-        // Support both { awards: [] } and [] response shapes
-        const list = Array.isArray(data) ? data : (data.awards || data.data || []);
-        // Sort by displayOrder ascending
+        const raw = res?.data?.data;
+        const list = Array.isArray(raw) ? raw : [];
         list.sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999));
         setAwards(list);
       })
       .catch(() => {
-        try {
-          const stored = localStorage.getItem('aditi_admin_awards');
-          if (stored) {
-            const parsed = JSON.parse(stored);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              const published = parsed
-                .filter((a) => a.status === 'published')
-                .map((a) => ({
-                  ...a,
-                  year: a.awardYear || (a.awardDate ? new Date(a.awardDate).getFullYear() : a.year),
-                  organization: a.issuingOrganization || a.organization,
-                }))
-                .sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999));
-              setAwards(published);
-              return;
-            }
-          }
-        } catch {
-          // ignore
-        }
         setError(true);
         setAwards([]);
       })

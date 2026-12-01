@@ -93,9 +93,32 @@ export default function ManageAwardsPage() {
     setSubmittingAction(true);
     try {
       const { award, actionType } = actionModal;
+      const targetId = award.id || award._id;
 
       if (actionType === 'delete') {
-        await deleteAward(award.id || award._id);
+        await deleteAward(targetId);
+        setActionModal({ isOpen: false, award: null, actionType: 'publish' });
+
+        const remaining = data.items.filter((a) => (a.id || a._id) !== targetId);
+        setData((prev) => {
+          const nextCounts = { ...(prev.counts || {}) };
+          if (typeof nextCounts.total === 'number') nextCounts.total = Math.max(0, nextCounts.total - 1);
+          if (award.status && typeof nextCounts[award.status] === 'number') {
+            nextCounts[award.status] = Math.max(0, nextCounts[award.status] - 1);
+          }
+          return {
+            ...prev,
+            items: prev.items.filter((a) => (a.id || a._id) !== targetId),
+            counts: nextCounts,
+            pagination: {
+              ...prev.pagination,
+              total: Math.max(0, (prev.pagination?.total || 1) - 1),
+            },
+          };
+        });
+        if (remaining.length === 0 && filters.page > 1) {
+          setFilters((prev) => ({ ...prev, page: prev.page - 1 }));
+        }
       } else {
         const statusMap = {
           publish: 'published',
@@ -103,10 +126,10 @@ export default function ManageAwardsPage() {
           archive: 'archived',
           restore: 'draft',
         };
-        await updateAwardStatus(award.id || award._id, statusMap[actionType]);
+        await updateAwardStatus(targetId, statusMap[actionType]);
+        setActionModal({ isOpen: false, award: null, actionType: 'publish' });
       }
 
-      setActionModal({ isOpen: false, award: null, actionType: 'publish' });
       setRefreshTrigger((prev) => prev + 1);
     } finally {
       setSubmittingAction(false);

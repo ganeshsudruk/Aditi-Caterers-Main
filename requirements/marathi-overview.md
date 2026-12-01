@@ -738,7 +738,9 @@ aditi-caterers/
 │   │   ├── 06-services-api.md
 |   |   |-- 07-packages-api.md
 │   │   ├── 08-gallery-api.md
-│   │   └── 09-other-apis.md
+|   |   |---09-awards-management
+|   |   |--10-review-management
+│   │   └── -other-apis.md
 │   │
 │   ├── 05-integrations/
 │   │   ├── whatsapp-integration.md

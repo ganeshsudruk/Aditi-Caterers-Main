@@ -8,6 +8,19 @@ const reviewSchema = new mongoose.Schema(
       default: '',
       maxlength: 120,
     },
+    mobileNumber: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: 20,
+    },
+    email: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: '',
+      maxlength: 150,
+    },
     reviewText: {
       original: {
         type: String,

@@ -49,6 +49,7 @@ router.use('/admin/services', serviceRoutes);
 router.use('/admin/event-types', eventTypeRoutes);
 
 // Other feature routes
+const publicAwardRoutes = require('./publicAwardRoutes');
 const awardRoutes = require('./awardRoutes');
 const customerRoutes = require('./customerRoutes');
 const publicGalleryRoutes = require('./publicGalleryRoutes');
@@ -58,6 +59,7 @@ const packageRoutes = require('./packageRoutes');
 const quotationRoutes = require('./quotationRoutes');
 const reportRoutes = require('./reportRoutes');
 const reviewRoutes = require('./reviewRoutes');
+const publicReviewRoutes = require('./publicReviewRoutes');
 const settingRoutes = require('./settingRoutes');
 
 // Public & Admin gallery routes (mount /gallery/admin before public /gallery/:id)
@@ -69,6 +71,14 @@ router.use('/gallery', publicGalleryRoutes);
 // Public packages routes
 router.use('/public/packages', publicPackageRoutes);
 router.use('/packages', publicPackageRoutes);
+
+// Public awards routes
+router.use('/public/awards', publicAwardRoutes);
+router.use('/awards', publicAwardRoutes);
+
+// Public reviews routes
+router.use('/public/reviews', publicReviewRoutes);
+router.use('/reviews', publicReviewRoutes);
 
 // Feature prefixes
 router.use('/admin/awards', awardRoutes);
