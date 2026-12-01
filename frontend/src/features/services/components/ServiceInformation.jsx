@@ -5,8 +5,26 @@ export default function ServiceInformation({ service }) {
 
   if (!service) return null;
 
-  const fullDescription = service.fullDescription?.[language] || service.fullDescription?.en;
-  const requirements = service.eventRequirements?.[language] || service.eventRequirements?.en || [];
+  const fullDescription =
+    service.description?.[language] ||
+    service.description?.en ||
+    service.fullDescription?.[language] ||
+    service.fullDescription?.en ||
+    service.shortDescription?.[language] ||
+    service.shortDescription?.en ||
+    '';
+  const serviceName =
+    service.title?.[language] ||
+    service.name?.[language] ||
+    service.title?.en ||
+    service.name?.en ||
+    service.slug;
+  const requirements =
+    service.highlights?.[language] ||
+    service.highlights?.en ||
+    service.eventRequirements?.[language] ||
+    service.eventRequirements?.en ||
+    [];
   const reqTitle = t.servicesPage.detail.eventRequirements;
 
   return (
@@ -20,7 +38,7 @@ export default function ServiceInformation({ service }) {
                 {language === 'mr' ? 'सेवा परिचय' : 'Service Overview'}
               </span>
               <h2 className="h3 fw-bold text-dark mb-4 lh-base">
-                {service.name?.[language] || service.name?.en}
+                {serviceName}
               </h2>
               <p className="lead fs-6 text-secondary mb-4 lh-lg">
                 {fullDescription}

@@ -32,26 +32,51 @@ router.use('/admin/menu/items', menuItemRoutes);
 router.use('/admin/menu-categories', menuCategoryRoutes);
 router.use('/admin/menu', menuItemRoutes);
 
+// Services routes (Public & Admin) & Event Types
+const publicServiceRoutes = require('./publicServiceRoutes');
+const publicServiceController = require('../controllers/publicServiceController');
+const serviceRoutes = require('./serviceRoutes');
+const eventTypeRoutes = require('./eventTypeRoutes');
+
+router.use('/public/services', publicServiceRoutes);
+router.use('/services', publicServiceRoutes); // Direct public service mount
+router.get('/public/service-types', publicServiceController.getPublicServiceTypes);
+router.get('/service-types', publicServiceController.getPublicServiceTypes);
+router.get('/public/event-types', publicServiceController.getPublicEventTypes);
+router.get('/event-types', publicServiceController.getPublicEventTypes);
+
+router.use('/admin/services', serviceRoutes);
+router.use('/admin/event-types', eventTypeRoutes);
+
 // Other feature routes
 const awardRoutes = require('./awardRoutes');
 const customerRoutes = require('./customerRoutes');
+const publicGalleryRoutes = require('./publicGalleryRoutes');
 const galleryRoutes = require('./galleryRoutes');
+const publicPackageRoutes = require('./publicPackageRoutes');
 const packageRoutes = require('./packageRoutes');
 const quotationRoutes = require('./quotationRoutes');
 const reportRoutes = require('./reportRoutes');
 const reviewRoutes = require('./reviewRoutes');
-const serviceRoutes = require('./serviceRoutes');
 const settingRoutes = require('./settingRoutes');
+
+// Public & Admin gallery routes (mount /gallery/admin before public /gallery/:id)
+router.use('/gallery/admin', galleryRoutes);
+router.use('/admin/gallery', galleryRoutes);
+router.use('/public/gallery', publicGalleryRoutes);
+router.use('/gallery', publicGalleryRoutes);
+
+// Public packages routes
+router.use('/public/packages', publicPackageRoutes);
+router.use('/packages', publicPackageRoutes);
 
 // Feature prefixes
 router.use('/admin/awards', awardRoutes);
 router.use('/admin/customers', customerRoutes);
-router.use('/admin/gallery', galleryRoutes);
 router.use('/admin/packages', packageRoutes);
 router.use('/admin/quotations', quotationRoutes);
 router.use('/admin/reports', reportRoutes);
 router.use('/admin/reviews', reviewRoutes);
-router.use('/admin/services', serviceRoutes);
 router.use('/admin/website-settings', settingRoutes);
 router.use('/website-settings', settingRoutes);
 

@@ -1,35 +1,37 @@
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
+
 export default function MenuItemTable({
   items,
   onEdit,
   onPreview,
   onPublish,
   onUnpublish,
-  onArchive,
-  onRestore,
+  onDelete,
   onReorder,
 }) {
+  const { at, adminLang } = useAdminLanguage();
+  const t = at?.menuAdmin || {};
+
   const getStatusBadge = (status) => {
     switch (status) {
       case 'published':
         return (
           <span className="badge bg-success-subtle text-success border border-success-subtle">
-            Published
+            {t.statusPublished || 'Published'}
           </span>
         );
       case 'draft':
         return (
           <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-            Draft
+            {t.statusDraft || 'Draft'}
           </span>
         );
       case 'unpublished':
         return (
           <span className="badge bg-info-subtle text-info-emphasis border border-info-subtle">
-            Unpublished
+            {t.statusUnpublished || 'Unpublished'}
           </span>
         );
-      case 'archived':
-        return <span className="badge bg-secondary-subtle text-secondary border">Archived</span>;
       default:
         return <span className="badge bg-light text-dark border">{status}</span>;
     }
@@ -39,20 +41,20 @@ export default function MenuItemTable({
     if (type === 'non-veg') {
       return (
         <span className="badge bg-danger-subtle text-danger border border-danger-subtle d-inline-flex align-items-center gap-1">
-          <i className="bi bi-circle-fill" style={{ fontSize: '0.5rem' }}></i> Non-Veg
+          <i className="bi bi-circle-fill" style={{ fontSize: '0.5rem' }}></i> {t.filterNonVeg || 'Non-Veg'}
         </span>
       );
     }
     if (type === 'jain') {
       return (
         <span className="badge bg-primary-subtle text-primary border border-primary-subtle d-inline-flex align-items-center gap-1">
-          <i className="bi bi-circle-fill" style={{ fontSize: '0.5rem' }}></i> Jain
+          <i className="bi bi-circle-fill" style={{ fontSize: '0.5rem' }}></i> {t.filterJain || 'Jain'}
         </span>
       );
     }
     return (
       <span className="badge bg-success-subtle text-success border border-success-subtle d-inline-flex align-items-center gap-1">
-        <i className="bi bi-circle-fill" style={{ fontSize: '0.5rem' }}></i> Pure Veg
+        <i className="bi bi-circle-fill" style={{ fontSize: '0.5rem' }}></i> {t.filterVeg || 'Pure Veg'}
       </span>
     );
   };
@@ -63,25 +65,28 @@ export default function MenuItemTable({
         <table className="table table-hover align-middle mb-0">
           <thead className="table-light border-bottom">
             <tr>
-              <th scope="col" className="ps-4" style={{ width: '80px' }}>Order</th>
-              <th scope="col" style={{ width: '64px' }}>Image</th>
-              <th scope="col">Dish Name</th>
-              <th scope="col">Category</th>
-              <th scope="col">Dietary</th>
-              <th scope="col">Status</th>
-              <th scope="col">Updated</th>
-              <th scope="col" className="text-end pe-4">Actions</th>
+              <th scope="col" className="ps-4" style={{ width: '80px' }}>{t.colOrder || 'Order'}</th>
+              <th scope="col" style={{ width: '64px' }}>{t.colImage || 'Image'}</th>
+              <th scope="col">{t.colDish || 'Dish Name'}</th>
+              <th scope="col">{t.colCategory || 'Category'}</th>
+              <th scope="col">{t.colDietary || 'Dietary'}</th>
+              <th scope="col">{t.colStatus || 'Status'}</th>
+              <th scope="col">{t.colUpdated || 'Updated'}</th>
+              <th scope="col" className="text-end pe-4">{t.colActions || 'Actions'}</th>
             </tr>
           </thead>
           <tbody>
             {items.map((i, index) => {
               const updatedStr = i.updatedAt
-                ? new Date(i.updatedAt).toLocaleDateString('en-IN', {
+                ? new Date(i.updatedAt).toLocaleDateString(adminLang === 'mr' ? 'mr-IN' : 'en-IN', {
                     day: 'numeric',
                     month: 'short',
                     year: 'numeric',
                   })
                 : '—';
+
+              const primaryName = adminLang === 'mr' ? (i.name?.mr || i.name?.en) : (i.name?.en || i.name?.mr);
+              const secondaryName = adminLang === 'mr' ? i.name?.en : i.name?.mr;
 
               return (
                 <tr key={i.id}>
@@ -98,8 +103,8 @@ export default function MenuItemTable({
                           style={{ fontSize: '0.65rem', lineHeight: 1 }}
                           onClick={() => onReorder(i.id, 'up')}
                           disabled={index === 0}
-                          title="Move Up"
-                          aria-label={`Move ${i.name?.en} up`}
+                          title={t.moveUp || 'Move Up'}
+                          aria-label={`${t.moveUp || 'Move Up'} ${primaryName}`}
                         >
                           <i className="bi bi-chevron-up"></i>
                         </button>
@@ -109,8 +114,8 @@ export default function MenuItemTable({
                           style={{ fontSize: '0.65rem', lineHeight: 1 }}
                           onClick={() => onReorder(i.id, 'down')}
                           disabled={index === items.length - 1}
-                          title="Move Down"
-                          aria-label={`Move ${i.name?.en} down`}
+                          title={t.moveDown || 'Move Down'}
+                          aria-label={`${t.moveDown || 'Move Down'} ${primaryName}`}
                         >
                           <i className="bi bi-chevron-down"></i>
                         </button>
@@ -123,7 +128,7 @@ export default function MenuItemTable({
                     {i.image?.url ? (
                       <img
                         src={i.image.url}
-                        alt={i.image?.alt?.en || i.name?.en}
+                        alt={i.image?.alt?.[adminLang] || i.image?.alt?.en || primaryName}
                         className="rounded-3 object-fit-cover shadow-sm"
                         style={{ width: '44px', height: '44px' }}
                       />
@@ -140,22 +145,28 @@ export default function MenuItemTable({
                   {/* Dish Name */}
                   <td>
                     <div className="fw-bold text-dark d-flex align-items-center gap-1">
-                      <span>{i.name?.en || 'Untitled Item'}</span>
+                      <span>{primaryName || 'Untitled Item'}</span>
                       {i.featured && (
                         <span className="badge bg-danger-subtle text-danger" style={{ fontSize: '0.65rem' }}>
-                          Special
+                          {t.specialBadge || 'Special'}
                         </span>
                       )}
                     </div>
                     <div className="text-muted small" style={{ fontSize: '0.8rem' }}>
-                      {i.name?.mr || <span className="text-warning fst-italic">मराठी नाव बाकी</span>}
+                      {secondaryName || (
+                        <span className="text-warning fst-italic">
+                          {t.marathiPending || 'मराठी नाव बाकी'}
+                        </span>
+                      )}
                     </div>
                   </td>
 
                   {/* Category */}
                   <td>
                     <span className="badge bg-light text-dark border">
-                      {i.categoryName?.en || i.categoryId}
+                      {adminLang === 'mr'
+                        ? (i.categoryName?.mr || i.categoryName?.en || i.categoryId)
+                        : (i.categoryName?.en || i.categoryName?.mr || i.categoryId)}
                     </span>
                   </td>
 
@@ -170,14 +181,14 @@ export default function MenuItemTable({
 
                   {/* Actions */}
                   <td className="text-end pe-4">
-                    <div className="btn-group btn-group-sm" role="group" aria-label="Item actions">
+                    <div className="btn-group btn-group-sm" role="group" aria-label={t.colActions || 'Item actions'}>
                       {/* Preview */}
                       <button
                         type="button"
                         className="btn btn-outline-dark"
                         onClick={() => onPreview(i)}
-                        title="Preview Public Dish"
-                        aria-label={`Preview ${i.name?.en}`}
+                        title={t.actionPreview || 'Preview Dish'}
+                        aria-label={`${t.actionPreview || 'Preview'} ${primaryName}`}
                       >
                         <i className="bi bi-eye-fill"></i>
                       </button>
@@ -187,8 +198,8 @@ export default function MenuItemTable({
                         type="button"
                         className="btn btn-outline-dark"
                         onClick={() => onEdit(i)}
-                        title="Edit Dish"
-                        aria-label={`Edit ${i.name?.en}`}
+                        title={t.actionEdit || 'Edit Item'}
+                        aria-label={`${t.actionEdit || 'Edit'} ${primaryName}`}
                       >
                         <i className="bi bi-pencil-fill"></i>
                       </button>
@@ -199,45 +210,33 @@ export default function MenuItemTable({
                           type="button"
                           className="btn btn-outline-warning"
                           onClick={() => onUnpublish(i)}
-                          title="Unpublish Dish"
-                          aria-label={`Unpublish ${i.name?.en}`}
+                          title={t.actionUnpublish || 'Unpublish Dish'}
+                          aria-label={`${t.actionUnpublish || 'Unpublish'} ${primaryName}`}
                         >
                           <i className="bi bi-eye-slash-fill"></i>
-                        </button>
-                      ) : i.status !== 'archived' ? (
-                        <button
-                          type="button"
-                          className="btn btn-outline-success"
-                          onClick={() => onPublish(i)}
-                          title="Publish Dish"
-                          aria-label={`Publish ${i.name?.en}`}
-                        >
-                          <i className="bi bi-check-circle-fill"></i>
-                        </button>
-                      ) : null}
-
-                      {/* Archive / Restore */}
-                      {i.status === 'archived' ? (
-                        <button
-                          type="button"
-                          className="btn btn-outline-success"
-                          onClick={() => onRestore(i)}
-                          title="Restore Dish"
-                          aria-label={`Restore ${i.name?.en}`}
-                        >
-                          <i className="bi bi-arrow-counterclockwise"></i>
                         </button>
                       ) : (
                         <button
                           type="button"
-                          className="btn btn-outline-danger"
-                          onClick={() => onArchive(i)}
-                          title="Archive Dish"
-                          aria-label={`Archive ${i.name?.en}`}
+                          className="btn btn-outline-success"
+                          onClick={() => onPublish(i)}
+                          title={t.actionPublish || 'Publish Dish'}
+                          aria-label={`${t.actionPublish || 'Publish'} ${primaryName}`}
                         >
-                          <i className="bi bi-archive-fill"></i>
+                          <i className="bi bi-check-circle-fill"></i>
                         </button>
                       )}
+
+                      {/* Delete */}
+                      <button
+                        type="button"
+                        className="btn btn-outline-danger"
+                        onClick={() => onDelete(i)}
+                        title={t.actionDelete || 'Delete Dish'}
+                        aria-label={`${t.actionDelete || 'Delete'} ${primaryName}`}
+                      >
+                        <i className="bi bi-trash-fill"></i>
+                      </button>
                     </div>
                   </td>
                 </tr>

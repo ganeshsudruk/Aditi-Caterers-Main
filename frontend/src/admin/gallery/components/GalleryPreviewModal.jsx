@@ -1,8 +1,11 @@
 import { useState } from 'react';
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
 import { defaultGalleryCategories } from '../../../services/galleryService';
 
 export default function GalleryPreviewModal({ isOpen, photo, onClose }) {
-  const [previewLang, setPreviewLang] = useState('en');
+  const { at, adminLang } = useAdminLanguage();
+  const t = at?.galleryAdmin || {};
+  const [previewLang, setPreviewLang] = useState(adminLang || 'en');
 
   if (!isOpen || !photo) return null;
 

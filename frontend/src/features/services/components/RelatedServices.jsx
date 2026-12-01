@@ -23,7 +23,7 @@ export default function RelatedServices({ services = [] }) {
         {/* Cards Row */}
         <div className="row g-4 mt-2 justify-content-center">
           {services.map((service) => {
-            const sName = service.name?.[language] || service.name?.en || service.slug;
+            const sName = service.title?.[language] || service.name?.[language] || service.title?.en || service.name?.en || service.slug;
             const sDesc = service.shortDescription?.[language] || service.shortDescription?.en || '';
             const sImg = service.image?.url || 'https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=800&q=80';
             const sIcon = service.icon || 'bi-cup-hot-fill';

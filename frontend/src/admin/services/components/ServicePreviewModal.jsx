@@ -1,7 +1,17 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
 
 export default function ServicePreviewModal({ service, isOpen, onClose }) {
-  const [lang, setLang] = useState('en');
+  const { adminLang, at } = useAdminLanguage();
+  const t = at?.services || {};
+
+  const [lang, setLang] = useState(adminLang || 'en');
+
+  useEffect(() => {
+    if (adminLang) {
+      setLang(adminLang);
+    }
+  }, [adminLang]);
 
   if (!isOpen || !service) return null;
 
@@ -29,10 +39,10 @@ export default function ServicePreviewModal({ service, isOpen, onClose }) {
               <div>
                 <h5 className="modal-title fw-bold text-dark d-flex align-items-center gap-2 mb-0" id="preview-modal-title">
                   <i className="bi bi-display text-primary"></i>
-                  <span>Public Website Service Preview</span>
+                  <span>{t.previewTitle || 'Public Website Service Preview'}</span>
                 </h5>
                 <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle small mt-1">
-                  Admin Preview Mode — Not publicly published
+                  {t.previewNotice || 'Admin Preview Mode — Not publicly published'}
                 </span>
               </div>
 
@@ -137,7 +147,7 @@ export default function ServicePreviewModal({ service, isOpen, onClose }) {
 
             <div className="modal-footer border-top px-4 py-3 bg-light">
               <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
-                Close Preview
+                {t.closeBtn || 'Close Preview'}
               </button>
             </div>
           </div>

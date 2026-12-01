@@ -4,8 +4,10 @@ import {
   createService,
   updateService,
   updateServiceStatus,
+  deleteServicePermanently,
   reorderService,
 } from '../../../services/serviceAdminService';
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
 import ServiceTable from '../components/ServiceTable';
 import ServiceFilters from '../components/ServiceFilters';
 import ServiceModal from '../components/ServiceModal';
@@ -21,6 +23,9 @@ const DEFAULT_FILTERS = {
 };
 
 export default function ManageServicesPage() {
+  const { adminLang, at } = useAdminLanguage();
+  const t = at?.services || {};
+
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [data, setData] = useState({
     items: [],
@@ -28,6 +33,8 @@ export default function ManageServicesPage() {
     counts: { total: 0, published: 0, draft: 0, unpublished: 0, archived: 0 },
   });
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(null);
 
   // Modals state
   const [serviceModal, setServiceModal] = useState({ isOpen: false, data: null });
@@ -42,23 +49,27 @@ export default function ManageServicesPage() {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
-    document.title = 'Service Management | Aditi Caterers Admin';
-  }, []);
+    document.title = `${t.title || 'Service Management'} | Aditi Caterers Admin`;
+  }, [t.title, adminLang]);
 
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
+    setError(null);
 
     fetchAdminServices(filters)
       .then((result) => {
         if (isMounted) {
           setData(result);
           setLoading(false);
+          setRefreshing(false);
         }
       })
-      .catch(() => {
+      .catch((err) => {
         if (isMounted) {
+          setError(err?.userMessage || err?.message || (t.errorLoading || 'Failed to load services.'));
           setLoading(false);
+          setRefreshing(false);
         }
       });
 
@@ -79,13 +90,33 @@ export default function ManageServicesPage() {
     setFilters(DEFAULT_FILTERS);
   };
 
-  const handleSaveService = async (payload, editId) => {
-    if (editId) {
-      await updateService(editId, payload);
-    } else {
-      await createService(payload);
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await fetchAdminServices(filters);
+      setData(result);
+    } catch (err) {
+      setError(err?.userMessage || err?.message || (t.errorLoading || 'Failed to load services.'));
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
-    setRefreshTrigger((prev) => prev + 1);
+  };
+
+  const handleSaveService = async (payload, editId) => {
+    try {
+      if (editId) {
+        await updateService(editId, payload);
+      } else {
+        await createService(payload);
+      }
+      setRefreshTrigger((prev) => prev + 1);
+    } catch (err) {
+      alert(err.userMessage || err.message || (t.errSaveFailed || 'Failed to save service.'));
+      throw err;
+    }
   };
 
   const handleOpenEdit = (service) => {
@@ -100,20 +131,28 @@ export default function ManageServicesPage() {
     setActionModal({ isOpen: true, service, actionType });
   };
 
-  const handleConfirmAction = async () => {
+  const handleConfirmAction = async (overrideAction) => {
     if (!actionModal.service) return;
     setSubmittingAction(true);
     try {
       const { service, actionType } = actionModal;
-      let targetStatus = 'draft';
-      if (actionType === 'publish') targetStatus = 'published';
-      else if (actionType === 'unpublish') targetStatus = 'unpublished';
-      else if (actionType === 'archive') targetStatus = 'archived';
-      else if (actionType === 'restore') targetStatus = 'draft';
+      const effectiveAction = overrideAction || actionType;
 
-      await updateServiceStatus(service.id, targetStatus);
+      if (effectiveAction === 'permanent-delete') {
+        await deleteServicePermanently(service.id);
+      } else {
+        let targetStatus = 'draft';
+        if (effectiveAction === 'publish') targetStatus = 'published';
+        else if (effectiveAction === 'unpublish') targetStatus = 'unpublished';
+        else if (effectiveAction === 'restore') targetStatus = 'draft';
+
+        await updateServiceStatus(service.id, targetStatus);
+      }
+
       setActionModal({ isOpen: false, service: null, actionType: 'publish' });
       setRefreshTrigger((prev) => prev + 1);
+    } catch (err) {
+      alert(err.userMessage || err.message || (t.errStatusFailed || 'Failed to update service status.'));
     } finally {
       setSubmittingAction(false);
     }
@@ -133,14 +172,27 @@ export default function ManageServicesPage() {
         <div>
           <h1 className="h3 fw-bold text-dark mb-1">
             <i className="bi bi-briefcase-fill me-2" style={{ color: '#641e2b' }}></i>
-            Service Management
+            {t.title || 'Service Management'}
           </h1>
           <p className="text-muted small mb-0">
-            Manage catering services displayed on the public website without code changes.
+            {t.description || 'Manage catering services displayed on the public website without code changes.'}
           </p>
         </div>
 
         <div className="d-flex align-items-center gap-2">
+          {/* Refresh Button */}
+          <button
+            type="button"
+            className="btn btn-outline-secondary d-flex align-items-center gap-2"
+            onClick={handleRefresh}
+            disabled={loading || refreshing}
+            title={t.refreshBtn || 'Refresh Data'}
+          >
+            <i className={`bi bi-arrow-clockwise ${refreshing ? 'spin-icon' : ''}`}></i>
+            <span>{refreshing ? (t.refreshing || 'Refreshing...') : (t.refreshBtn || 'Refresh')}</span>
+          </button>
+
+          {/* Add Service Button */}
           <button
             type="button"
             className="btn btn-primary d-flex align-items-center gap-2"
@@ -148,7 +200,7 @@ export default function ManageServicesPage() {
             onClick={() => setServiceModal({ isOpen: true, data: null })}
           >
             <i className="bi bi-plus-circle-fill"></i>
-            <span>Add Service</span>
+            <span>{t.addServiceBtn || 'Add Service'}</span>
           </button>
         </div>
       </div>
@@ -161,13 +213,26 @@ export default function ManageServicesPage() {
         onReset={handleResetFilters}
       />
 
+      {/* Error Banner */}
+      {error && (
+        <div className="alert alert-danger d-flex align-items-center justify-content-between rounded-4 shadow-sm mb-4">
+          <div className="d-flex align-items-center gap-2">
+            <i className="bi bi-exclamation-triangle-fill fs-5"></i>
+            <span>{error}</span>
+          </div>
+          <button type="button" className="btn btn-sm btn-outline-danger" onClick={handleRefresh}>
+            {t.retry || 'Retry'}
+          </button>
+        </div>
+      )}
+
       {/* Loading State */}
       {loading ? (
         <div className="card border-0 shadow-sm rounded-4 p-5 text-center bg-white my-4">
           <div className="spinner-border text-maroon mx-auto mb-3" style={{ color: '#641e2b' }} role="status">
             <span className="visually-hidden">Loading...</span>
           </div>
-          <p className="text-muted mb-0">Loading services...</p>
+          <p className="text-muted mb-0">{t.loadingServices || 'Loading services...'}</p>
         </div>
       ) : data.items.length === 0 ? (
         /* Empty / No Results State */
@@ -180,18 +245,18 @@ export default function ManageServicesPage() {
           </div>
           <h3 className="h5 fw-bold text-dark mb-2">
             {filters.search || filters.statusFilter !== 'all'
-              ? 'No matching services found'
-              : 'No catering services yet'}
+              ? (t.noSearchResultsTitle || 'No matching services found')
+              : (t.noServicesTitle || 'No catering services yet')}
           </h3>
           <p className="text-muted small mb-3">
             {filters.search || filters.statusFilter !== 'all'
-              ? 'Try modifying your search query or status filter.'
-              : 'Add your first service to present it on the website.'}
+              ? (t.noSearchResultsDesc || 'Try modifying your search query or status filter.')
+              : (t.noServicesDesc || 'Add your first service to present it on the website.')}
           </p>
           {(filters.search || filters.statusFilter !== 'all') && (
             <div>
               <button type="button" className="btn btn-outline-secondary btn-sm" onClick={handleResetFilters}>
-                <i className="bi bi-arrow-counterclockwise me-1"></i> Reset Filters
+                <i className="bi bi-arrow-counterclockwise me-1"></i> {t.resetFilters || 'Reset Filters'}
               </button>
             </div>
           )}
@@ -205,8 +270,7 @@ export default function ManageServicesPage() {
             onPreview={handleOpenPreview}
             onPublish={(s) => handleOpenAction(s, 'publish')}
             onUnpublish={(s) => handleOpenAction(s, 'unpublish')}
-            onArchive={(s) => handleOpenAction(s, 'archive')}
-            onRestore={(s) => handleOpenAction(s, 'restore')}
+            onArchive={(s, actionOverride) => handleOpenAction(s, actionOverride || 'delete')}
             onReorder={handleReorder}
           />
 
@@ -214,7 +278,12 @@ export default function ManageServicesPage() {
           {pagination.totalPages > 1 && (
             <div className="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 mt-3">
               <span className="small text-muted">
-                Showing page <strong>{pagination.page}</strong> of <strong>{pagination.totalPages}</strong> ({pagination.total} services)
+                {t.showingPagination
+                  ? t.showingPagination
+                      .replace('{page}', pagination.page)
+                      .replace('{totalPages}', pagination.totalPages)
+                      .replace('{total}', pagination.total)
+                  : `Showing page ${pagination.page} of ${pagination.totalPages} (${pagination.total} services)`}
               </span>
 
               <nav aria-label="Service list pagination">

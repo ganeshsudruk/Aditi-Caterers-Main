@@ -39,6 +39,12 @@ app.use('/api', limiter);
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
+// Disable HTTP caching on API responses so admin/user updates reflect immediately
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  next();
+});
+
 // 6. API versioned routes mount (/api/v1)
 app.use('/api/v1', routes);
 

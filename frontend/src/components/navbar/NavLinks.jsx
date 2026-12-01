@@ -1,15 +1,51 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import NavDropdown from './NavDropdown';
+import { getAllServices } from '../../services/serviceService';
 
 /**
  * NavLinks – Horizontal desktop navigation list (centre column).
  */
 export default function NavLinks() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const location  = useLocation();
   const [openKey, setOpenKey] = useState(null); // 'services' | 'menu' | null
+  const [publishedServices, setPublishedServices] = useState([]);
+
+  useEffect(() => {
+    let isMounted = true;
+    const loadServices = () => {
+      getAllServices()
+        .then((data) => {
+          if (isMounted && Array.isArray(data)) {
+            setPublishedServices(data);
+          }
+        })
+        .catch((err) => {
+          console.error('Failed to load services for navbar:', err);
+        });
+    };
+
+    loadServices();
+    window.addEventListener('services-updated', loadServices);
+
+    return () => {
+      isMounted = false;
+      window.removeEventListener('services-updated', loadServices);
+    };
+  }, []);
+
+  // Ensure services are fetched when dropdown is opened/hovered if not already loaded
+  useEffect(() => {
+    if (openKey === 'services' && publishedServices.length === 0) {
+      getAllServices().then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setPublishedServices(data);
+        }
+      });
+    }
+  }, [openKey, publishedServices.length]);
 
   const toggle = (key) => (val) =>
     setOpenKey(typeof val === 'boolean' ? (val ? key : null) : openKey === key ? null : key);
@@ -17,16 +53,37 @@ export default function NavLinks() {
   const isActive = (path) =>
     path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
 
-  const serviceItems = [
-    { label: t.services.wedding,            route: '/services/wedding'          },
-    { label: t.services.birthday,           route: '/services/birthday'         },
-    { label: t.services.engagement,         route: '/services/engagement'       },
-    { label: t.services.reception,          route: '/services/reception'        },
-    { label: t.services.corporate,          route: '/services/corporate'        },
-    { label: t.services.religious,          route: '/services/religious'        },
-    { label: t.services['family-functions'] || t.services.familyFunctions, route: '/services/family-functions'},
-    { label: t.services.other,              route: '/services/other'            },
-  ];
+  const getServiceLabel = (s) => {
+    if (!s) return '';
+    if (language === 'mr') {
+      return (
+        (typeof s.title?.mr === 'string' && s.title.mr.trim()) ||
+        (typeof s.name?.mr === 'string' && s.name.mr.trim()) ||
+        (typeof s.title?.en === 'string' && s.title.en.trim()) ||
+        (typeof s.name?.en === 'string' && s.name.en.trim()) ||
+        (typeof s.title === 'string' && s.title.trim()) ||
+        (typeof s.name === 'string' && s.name.trim()) ||
+        s.slug
+      );
+    }
+    return (
+      (typeof s.title?.en === 'string' && s.title.en.trim()) ||
+      (typeof s.name?.en === 'string' && s.name.en.trim()) ||
+      (typeof s.title?.mr === 'string' && s.title.mr.trim()) ||
+      (typeof s.name?.mr === 'string' && s.name.mr.trim()) ||
+      (typeof s.title === 'string' && s.title.trim()) ||
+      (typeof s.name === 'string' && s.name.trim()) ||
+      s.slug
+    );
+  };
+
+  // Dynamic published services from MongoDB
+  const serviceItems = publishedServices
+    .filter((s) => s && s.slug && (s.status === 'published' || !s.status) && s.isActive !== false)
+    .map((s) => ({
+      label: getServiceLabel(s),
+      route: `/services/${s.slug}`,
+    }));
 
   const menuItems = [
     { label: t.menu.breakfast,     route: '/menu/breakfast'     },

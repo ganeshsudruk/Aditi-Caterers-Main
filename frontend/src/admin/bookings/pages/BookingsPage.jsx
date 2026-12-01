@@ -5,6 +5,7 @@ import {
   updateBookingStatus,
 } from '../../../services/bookingAdminService';
 import { useAuth } from '../../../context/useAuth';
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
 import BookingTable from '../components/BookingTable';
 import BookingFilters from '../components/BookingFilters';
 import ManualBookingModal from '../components/ManualBookingModal';
@@ -21,6 +22,10 @@ const DEFAULT_FILTERS = {
 
 export default function BookingsPage() {
   const { admin } = useAuth();
+  const { adminLang, at } = useAdminLanguage();
+  const t = at?.bookings || {};
+  const cd = at?.bookings?.confirmDialog || {};
+
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [data, setData] = useState({
     items: [],
@@ -33,8 +38,8 @@ export default function BookingsPage() {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
-    document.title = 'Booking & Enquiry Management | Aditi Caterers Admin';
-  }, []);
+    document.title = `${t.title || 'Booking & Enquiry Management'} | Aditi Caterers Admin`;
+  }, [t.title]);
 
   // Fetch when filters or refreshTrigger change
   useEffect(() => {
@@ -99,13 +104,13 @@ export default function BookingsPage() {
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
         <div>
           <div className="d-flex align-items-center gap-2 mb-1">
-            <h1 className="h3 fw-bold text-dark mb-0">Booking & Enquiry Management</h1>
+            <h1 className="h3 fw-bold text-dark mb-0">{t.title || 'Booking & Enquiry Management'}</h1>
             <span className="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
-              {pagination.total} Records
+              {pagination.total} {t.records || 'Records'}
             </span>
           </div>
           <p className="text-muted small mb-0">
-            Review customer website requests, track catering quotations, and manage confirmed bookings.
+            {t.subtitle || 'Review customer website requests, track catering quotations, and manage confirmed bookings.'}
           </p>
         </div>
 
@@ -118,7 +123,7 @@ export default function BookingsPage() {
             aria-label="Create new booking manually"
           >
             <i className="bi bi-plus-circle-fill" aria-hidden="true"></i>
-            <span>New Booking</span>
+            <span>{t.newBookingBtn || 'New Booking'}</span>
           </button>
         </div>
       </div>
@@ -136,7 +141,7 @@ export default function BookingsPage() {
           <div className="spinner-border text-maroon" role="status" style={{ color: '#641e2b' }}>
             <span className="visually-hidden">Loading bookings...</span>
           </div>
-          <p className="text-muted small mt-2">Loading booking records...</p>
+          <p className="text-muted small mt-2">{t.loadingText || 'Loading booking records...'}</p>
         </div>
       ) : (
         <>
@@ -150,8 +155,8 @@ export default function BookingsPage() {
           {pagination.totalPages > 1 && (
             <div className="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 mt-3 pb-4">
               <span className="small text-muted">
-                Showing page <strong>{pagination.page}</strong> of{' '}
-                <strong>{pagination.totalPages}</strong> ({pagination.total} total bookings)
+                {t.showingPage || 'Showing page'} <strong>{pagination.page}</strong> {t.of || 'of'}{' '}
+                <strong>{pagination.totalPages}</strong> ({pagination.total} {t.totalBookings || 'total bookings'})
               </span>
 
               <nav aria-label="Bookings table pagination">
@@ -230,8 +235,8 @@ export default function BookingsPage() {
                 <div className="modal-header border-bottom px-4 pt-4 pb-2">
                   <h3 className="modal-title h6 fw-bold mb-0">
                     {statusConfirmDialog.newStatus === 'confirmed'
-                      ? 'Confirm Booking?'
-                      : 'Cancel Booking?'}
+                      ? (cd.confirmTitle || 'Confirm Booking?')
+                      : (cd.cancelTitle || 'Cancel Booking?')}
                   </h3>
                   <button
                     type="button"
@@ -244,24 +249,25 @@ export default function BookingsPage() {
                   {statusConfirmDialog.newStatus === 'confirmed' ? (
                     <div>
                       <p className="small text-muted mb-2">
-                        Marking this booking as <strong>Confirmed</strong> indicates that menu, pricing,
-                        and terms have been finalized with the customer.
+                        {cd.confirmDesc || 'Marking this booking as'}{' '}
+                        <strong>{cd.confirmed || 'Confirmed'}</strong>{' '}
+                        {cd.confirmNote || 'indicates that menu, pricing, and terms have been finalized with the customer.'}
                       </p>
                       <div className="alert alert-info py-2 px-3 small mb-0">
                         <i className="bi bi-info-circle me-1" aria-hidden="true"></i>
-                        Booking ID: <strong>{statusConfirmDialog.id}</strong>
+                        {cd.bookingId || 'Booking ID:'} <strong>{statusConfirmDialog.id}</strong>
                       </div>
                     </div>
                   ) : (
                     <div>
                       <p className="small text-muted mb-2">
-                        Please provide a reason for cancelling booking{' '}
+                        {cd.cancelDesc || 'Please provide a reason for cancelling booking'}{' '}
                         <strong>{statusConfirmDialog.id}</strong>:
                       </p>
                       <textarea
                         className="form-control form-control-sm"
                         rows="3"
-                        placeholder="e.g. Customer postponed event, chosen alternate dates..."
+                        placeholder={cd.cancelPlaceholder || 'e.g. Customer postponed event, chosen alternate dates...'}
                         value={statusConfirmDialog.reason}
                         onChange={(e) =>
                           setStatusConfirmDialog((prev) => ({
@@ -279,7 +285,7 @@ export default function BookingsPage() {
                     className="btn btn-sm btn-outline-secondary"
                     onClick={() => setStatusConfirmDialog(null)}
                   >
-                    Close
+                    {cd.close || 'Close'}
                   </button>
                   <button
                     type="button"
@@ -297,8 +303,8 @@ export default function BookingsPage() {
                     }
                   >
                     {statusConfirmDialog.newStatus === 'confirmed'
-                      ? 'Yes, Mark Confirmed'
-                      : 'Yes, Cancel Booking'}
+                      ? (cd.yesConfirm || 'Yes, Mark Confirmed')
+                      : (cd.yesCancel || 'Yes, Cancel Booking')}
                   </button>
                 </div>
               </div>

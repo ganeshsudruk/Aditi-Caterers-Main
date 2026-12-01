@@ -3,13 +3,12 @@ import { Link } from 'react-router-dom';
 import { useLanguage } from '../../../context/LanguageContext';
 import SectionHeading from '../../../components/common/SectionHeading';
 import {
-  defaultBudgetPackages,
   defaultBudgetComparison,
   defaultGuestCountOptions,
 } from '../../../services/packageService';
 
 export default function BudgetPackagesSection({
-  packages = defaultBudgetPackages,
+  packages = [],
   comparison = defaultBudgetComparison,
 }) {
   const { language, t } = useLanguage();

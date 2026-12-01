@@ -1,3 +1,5 @@
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
+
 export default function ServiceTable({
   services,
   onEdit,
@@ -5,33 +7,29 @@ export default function ServiceTable({
   onPublish,
   onUnpublish,
   onArchive,
-  onRestore,
   onReorder,
 }) {
+  const { adminLang, at } = useAdminLanguage();
+  const t = at?.services || {};
+
   const getStatusBadge = (status) => {
     switch (status) {
       case 'published':
         return (
           <span className="badge bg-success-subtle text-success border border-success-subtle">
-            <i className="bi bi-check-circle-fill me-1"></i> Published
+            <i className="bi bi-check-circle-fill me-1"></i> {t.statusPublished || 'Published'}
           </span>
         );
       case 'draft':
         return (
           <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-            <i className="bi bi-pencil-square me-1"></i> Draft
+            <i className="bi bi-pencil-square me-1"></i> {t.statusDraft || 'Draft'}
           </span>
         );
       case 'unpublished':
         return (
           <span className="badge bg-info-subtle text-info-emphasis border border-info-subtle">
-            <i className="bi bi-eye-slash-fill me-1"></i> Unpublished
-          </span>
-        );
-      case 'archived':
-        return (
-          <span className="badge bg-secondary-subtle text-secondary border">
-            <i className="bi bi-archive-fill me-1"></i> Archived
+            <i className="bi bi-eye-slash-fill me-1"></i> {t.statusUnpublished || 'Unpublished'}
           </span>
         );
       default:
@@ -45,24 +43,36 @@ export default function ServiceTable({
         <table className="table table-hover align-middle mb-0">
           <thead className="table-light border-bottom">
             <tr>
-              <th scope="col" className="ps-4" style={{ width: '80px' }}>Order</th>
-              <th scope="col" style={{ width: '70px' }}>Image</th>
-              <th scope="col">Service Name</th>
-              <th scope="col">Short Description</th>
-              <th scope="col">Status</th>
-              <th scope="col">Updated Date</th>
-              <th scope="col" className="text-end pe-4">Actions</th>
+              <th scope="col" className="ps-4" style={{ width: '80px' }}>{t.colOrder || 'Order'}</th>
+              <th scope="col" style={{ width: '70px' }}>{t.colImage || 'Image'}</th>
+              <th scope="col">{t.colService || 'Service Name'}</th>
+              <th scope="col">{t.colShortDesc || 'Short Description'}</th>
+              <th scope="col">{t.colStatus || 'Status'}</th>
+              <th scope="col">{t.colUpdated || 'Updated Date'}</th>
+              <th scope="col" className="text-end pe-4">{t.colActions || 'Actions'}</th>
             </tr>
           </thead>
           <tbody>
             {services.map((s, index) => {
               const updatedStr = s.updatedAt
-                ? new Date(s.updatedAt).toLocaleDateString('en-IN', {
+                ? new Date(s.updatedAt).toLocaleDateString(adminLang === 'mr' ? 'mr-IN' : 'en-IN', {
                     day: 'numeric',
                     month: 'short',
                     year: 'numeric',
                   })
                 : '—';
+
+              const primaryTitle = adminLang === 'mr'
+                ? (s.title?.mr || s.name?.mr || s.title?.en || s.name?.en || 'शीर्षक नाही')
+                : (s.title?.en || s.name?.en || s.title?.mr || s.name?.mr || 'Untitled Service');
+
+              const secondaryTitle = adminLang === 'mr'
+                ? (s.title?.en || s.name?.en)
+                : (s.title?.mr || s.name?.mr);
+
+              const shortDescription = adminLang === 'mr'
+                ? (s.shortDescription?.mr || s.shortDescription?.en || '—')
+                : (s.shortDescription?.en || s.shortDescription?.mr || '—');
 
               return (
                 <tr key={s.id}>
@@ -79,8 +89,8 @@ export default function ServiceTable({
                           style={{ fontSize: '0.65rem', lineHeight: 1 }}
                           onClick={() => onReorder(s.id, 'up')}
                           disabled={index === 0}
-                          title="Move Up"
-                          aria-label={`Move ${s.name?.en} up`}
+                          title={t.moveUp || 'Move Up'}
+                          aria-label={`Move ${s.name?.en || s.title?.en} up`}
                         >
                           <i className="bi bi-chevron-up"></i>
                         </button>
@@ -90,8 +100,8 @@ export default function ServiceTable({
                           style={{ fontSize: '0.65rem', lineHeight: 1 }}
                           onClick={() => onReorder(s.id, 'down')}
                           disabled={index === services.length - 1}
-                          title="Move Down"
-                          aria-label={`Move ${s.name?.en} down`}
+                          title={t.moveDown || 'Move Down'}
+                          aria-label={`Move ${s.name?.en || s.title?.en} down`}
                         >
                           <i className="bi bi-chevron-down"></i>
                         </button>
@@ -104,7 +114,7 @@ export default function ServiceTable({
                     {s.image?.url ? (
                       <img
                         src={s.image.url}
-                        alt={s.image?.alt?.en || s.name?.en}
+                        alt={s.image?.alt?.en || s.image?.altText?.en || s.name?.en || s.title?.en}
                         className="rounded-3 object-fit-cover shadow-sm"
                         style={{ width: '48px', height: '48px' }}
                       />
@@ -120,12 +130,12 @@ export default function ServiceTable({
 
                   {/* Service Names */}
                   <td>
-                    <div className="fw-bold text-dark">{s.name?.en || 'Untitled Service'}</div>
+                    <div className="fw-bold text-dark">{primaryTitle}</div>
                     <div className="text-muted small" style={{ fontSize: '0.8rem' }}>
-                      {s.name?.mr ? s.name.mr : <span className="text-warning fst-italic">मराठी भाषांतर बाकी</span>}
+                      {secondaryTitle ? secondaryTitle : <span className="text-warning fst-italic">{t.marathiPending || 'मराठी भाषांतर बाकी'}</span>}
                     </div>
                     <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-                      Slug: <code>{s.slug}</code>
+                      {t.colSlug || 'Slug'}: <code>{s.slug}</code>
                     </div>
                   </td>
 
@@ -134,9 +144,9 @@ export default function ServiceTable({
                     <div
                       className="text-truncate small text-dark"
                       style={{ maxWidth: '280px' }}
-                      title={s.shortDescription?.en}
+                      title={shortDescription}
                     >
-                      {s.shortDescription?.en || s.shortDescription?.mr || '—'}
+                      {shortDescription}
                     </div>
                   </td>
 
@@ -154,8 +164,8 @@ export default function ServiceTable({
                         type="button"
                         className="btn btn-outline-dark"
                         onClick={() => onPreview(s)}
-                        title="Preview Public View"
-                        aria-label={`Preview ${s.name?.en}`}
+                        title={t.actionPreview || 'Preview Service'}
+                        aria-label={`Preview ${s.name?.en || s.title?.en}`}
                       >
                         <i className="bi bi-eye-fill"></i>
                       </button>
@@ -165,8 +175,8 @@ export default function ServiceTable({
                         type="button"
                         className="btn btn-outline-dark"
                         onClick={() => onEdit(s)}
-                        title="Edit Service Details"
-                        aria-label={`Edit ${s.name?.en}`}
+                        title={t.actionEdit || 'Edit Service Details'}
+                        aria-label={`Edit ${s.name?.en || s.title?.en}`}
                       >
                         <i className="bi bi-pencil-fill"></i>
                       </button>
@@ -177,45 +187,33 @@ export default function ServiceTable({
                           type="button"
                           className="btn btn-outline-warning"
                           onClick={() => onUnpublish(s)}
-                          title="Unpublish Service"
-                          aria-label={`Unpublish ${s.name?.en}`}
+                          title={t.actionUnpublish || 'Unpublish Service'}
+                          aria-label={`Unpublish ${s.name?.en || s.title?.en}`}
                         >
                           <i className="bi bi-eye-slash-fill"></i>
-                        </button>
-                      ) : s.status !== 'archived' ? (
-                        <button
-                          type="button"
-                          className="btn btn-outline-success"
-                          onClick={() => onPublish(s)}
-                          title="Publish Service"
-                          aria-label={`Publish ${s.name?.en}`}
-                        >
-                          <i className="bi bi-check-circle-fill"></i>
-                        </button>
-                      ) : null}
-
-                      {/* Archive / Restore Button */}
-                      {s.status === 'archived' ? (
-                        <button
-                          type="button"
-                          className="btn btn-outline-success"
-                          onClick={() => onRestore(s)}
-                          title="Restore to Draft"
-                          aria-label={`Restore ${s.name?.en}`}
-                        >
-                          <i className="bi bi-arrow-counterclockwise"></i>
                         </button>
                       ) : (
                         <button
                           type="button"
-                          className="btn btn-outline-danger"
-                          onClick={() => onArchive(s)}
-                          title="Archive Service"
-                          aria-label={`Archive ${s.name?.en}`}
+                          className="btn btn-outline-success"
+                          onClick={() => onPublish(s)}
+                          title={t.actionPublish || 'Publish Service'}
+                          aria-label={`Publish ${s.name?.en || s.title?.en}`}
                         >
-                          <i className="bi bi-archive-fill"></i>
+                          <i className="bi bi-check-circle-fill"></i>
                         </button>
                       )}
+
+                      {/* Delete Button — always shows a single trash button */}
+                      <button
+                        type="button"
+                        className="btn btn-outline-danger"
+                        onClick={() => onArchive(s, 'delete')}
+                        title={t.optDeleteTitle || 'Delete Service'}
+                        aria-label={`Delete ${s.title?.en || s.name?.en}`}
+                      >
+                        <i className="bi bi-trash-fill"></i>
+                      </button>
                     </div>
                   </td>
                 </tr>

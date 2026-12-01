@@ -9,6 +9,7 @@ const {
   updateBookingValidator,
   updateStatusValidator,
   addNoteValidator,
+  addCommunicationValidator,
 } = require('../validators/bookingValidator');
 
 // Protect all admin booking routes
@@ -48,6 +49,15 @@ router.post(
   addNoteValidator,
   validateMiddleware,
   bookingController.addInternalNote
+);
+
+// 7. Add communication log
+router.post(
+  '/:bookingId/communication',
+  roleMiddleware('superadmin', 'owner', 'admin', 'manager'),
+  addCommunicationValidator,
+  validateMiddleware,
+  bookingController.addCommunicationLog
 );
 
 // 7. Archive booking

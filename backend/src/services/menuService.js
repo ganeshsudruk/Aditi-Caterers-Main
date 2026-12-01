@@ -253,12 +253,11 @@ const getAdminMenuItems = async (queryParams = {}) => {
       MenuItem.countDocuments({ status: 'published', deletedAt: null }),
       MenuItem.countDocuments({ status: 'draft', deletedAt: null }),
       MenuItem.countDocuments({ status: 'unpublished', deletedAt: null }),
-      MenuItem.countDocuments({ status: 'archived', deletedAt: null }),
       MenuCategory.countDocuments({ deletedAt: null }),
     ]),
   ]);
 
-  const [published, draft, unpublished, archived, totalCategories] = counts;
+  const [published, draft, unpublished, totalCategories] = counts;
 
   return {
     items,
@@ -270,11 +269,10 @@ const getAdminMenuItems = async (queryParams = {}) => {
       totalPages: Math.ceil(total / limit) || 1,
     },
     counts: {
-      total: published + draft + unpublished + archived,
+      total: published + draft + unpublished,
       published,
       draft,
       unpublished,
-      archived,
       totalCategories,
     },
   };
@@ -439,8 +437,8 @@ const updateMenuItemStatus = async (id, status, adminUser) => {
   item.updatedBy = isValidObjectId(adminUser?._id)
     ? adminUser._id
     : isValidObjectId(adminUser?.id)
-    ? adminUser.id
-    : null;
+      ? adminUser.id
+      : null;
   await item.save();
 
   await AuditLog.create({
@@ -455,32 +453,29 @@ const updateMenuItemStatus = async (id, status, adminUser) => {
 };
 
 /**
- * Admin: Archive or soft delete menu item
+ * Admin: Permanently delete menu item from MongoDB
  */
-const archiveMenuItem = async (id, adminUser) => {
+const deleteMenuItemPermanently = async (id, adminUser) => {
   if (!isValidObjectId(id)) {
     throw ApiError.badRequest('Invalid menu item ID');
   }
 
-  const item = await MenuItem.findOne({ _id: id, deletedAt: null });
+  const item = await MenuItem.findById(id);
   if (!item) {
     throw ApiError.notFound('Menu item not found');
   }
 
-  item.status = 'archived';
-  item.isActive = false;
-  item.deletedAt = new Date();
-  item.updatedBy = adminUser?._id || adminUser?.id || null;
-  await item.save();
+  await MenuItem.findByIdAndDelete(id);
 
   await AuditLog.create({
-    actorId: adminUser?.id || null,
-    action: 'menu.item_archived',
+    actorId: adminUser?.id || adminUser?._id || null,
+    action: 'menu.item_deleted_permanently',
     entityType: 'MenuItem',
     entityId: item._id,
+    details: { name: item.name?.en, slug: item.slug },
   }).catch(() => { });
 
-  return { message: 'Menu item archived successfully' };
+  return { message: 'Menu item permanently deleted from MongoDB' };
 };
 
 /**
@@ -512,6 +507,7 @@ module.exports = {
   createMenuItem,
   updateMenuItem,
   updateMenuItemStatus,
-  archiveMenuItem,
+  deleteMenuItemPermanently,
+  archiveMenuItem: deleteMenuItemPermanently,
   reorderMenuItems,
 };

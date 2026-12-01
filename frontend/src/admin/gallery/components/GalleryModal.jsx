@@ -1,11 +1,16 @@
 import { useState, useEffect } from 'react';
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
 import { defaultGalleryCategories } from '../../../services/galleryService';
 
 const EMPTY_FORM = {
   titleEn: '',
   titleMr: '',
+  captionEn: '',
+  captionMr: '',
   altEn: '',
   altMr: '',
+  locationEn: '',
+  locationMr: '',
   imageUrl: '',
   category: 'wedding',
   eventType: '',
@@ -15,6 +20,9 @@ const EMPTY_FORM = {
 };
 
 export default function GalleryModal({ isOpen, initialData, onClose, onSave }) {
+  const { at, adminLang } = useAdminLanguage();
+  const t = at?.galleryAdmin || {};
+
   const [activeTab, setActiveTab] = useState('english');
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
@@ -28,8 +36,12 @@ export default function GalleryModal({ isOpen, initialData, onClose, onSave }) {
         setForm({
           titleEn: initialData.title?.en || '',
           titleMr: initialData.title?.mr || '',
+          captionEn: initialData.caption?.en || '',
+          captionMr: initialData.caption?.mr || '',
           altEn: initialData.altText?.en || '',
           altMr: initialData.altText?.mr || '',
+          locationEn: initialData.locationLabel?.en || initialData.location || '',
+          locationMr: initialData.locationLabel?.mr || '',
           imageUrl: initialData.image?.url || '',
           category: initialData.category || 'wedding',
           eventType: initialData.eventType || '',
@@ -73,10 +85,13 @@ export default function GalleryModal({ isOpen, initialData, onClose, onSave }) {
     try {
       const payload = {
         title: { en: form.titleEn.trim(), mr: form.titleMr.trim() },
+        caption: { en: form.captionEn.trim(), mr: form.captionMr.trim() },
         altText: {
           en: form.altEn.trim() || form.titleEn.trim(),
           mr: form.altMr.trim() || form.titleMr.trim(),
         },
+        locationLabel: { en: form.locationEn.trim(), mr: form.locationMr.trim() },
+        location: form.locationEn.trim(),
         image: { url: form.imageUrl.trim() },
         category: form.category,
         eventType: form.eventType.trim() || form.category,
@@ -114,7 +129,7 @@ export default function GalleryModal({ isOpen, initialData, onClose, onSave }) {
                 id="gallery-modal-title"
               >
                 <i className="bi bi-images" style={{ color: '#641e2b' }}></i>
-                {isEdit ? 'Edit Gallery Photo' : 'Upload Gallery Photo'}
+                {isEdit ? (t.modalEditTitle || 'Edit Gallery Photo') : (t.modalAddTitle || 'Upload Gallery Photo')}
               </h5>
               <button
                 type="button"
@@ -128,9 +143,9 @@ export default function GalleryModal({ isOpen, initialData, onClose, onSave }) {
             <div className="px-4 pt-3 border-bottom">
               <ul className="nav nav-tabs border-0 gap-1">
                 {[
-                  { id: 'english', label: 'English Caption', icon: 'bi-translate' },
-                  { id: 'marathi', label: 'मराठी माहिती (Marathi)', icon: 'bi-type' },
-                  { id: 'settings', label: 'Image & Settings', icon: 'bi-gear-fill' },
+                  { id: 'english', label: t.tabEnglish || 'English Caption', icon: 'bi-translate' },
+                  { id: 'marathi', label: t.tabMarathi || 'मराठी माहिती (Marathi)', icon: 'bi-type' },
+                  { id: 'settings', label: t.tabSettings || 'Image & Settings', icon: 'bi-gear-fill' },
                 ].map((tab) => (
                   <li key={tab.id} className="nav-item">
                     <button
@@ -159,12 +174,12 @@ export default function GalleryModal({ isOpen, initialData, onClose, onSave }) {
                   <div>
                     <div className="mb-3">
                       <label className="form-label fw-semibold">
-                        Title / Caption (English) <span className="text-danger">*</span>
+                        {t.captionEnLabel || 'Title / Caption (English)'} <span className="text-danger">*</span>
                       </label>
                       <input
                         type="text"
                         className={`form-control ${errors.titleEn ? 'is-invalid' : ''}`}
-                        placeholder="e.g. Grand Wedding Dining Setup"
+                        placeholder={t.captionEnPlaceholder || 'e.g. Grand Wedding Dining Setup'}
                         value={form.titleEn}
                         onChange={(e) => handleChange('titleEn', e.target.value)}
                         maxLength={120}
@@ -172,6 +187,20 @@ export default function GalleryModal({ isOpen, initialData, onClose, onSave }) {
                       {errors.titleEn && (
                         <div className="invalid-feedback">{errors.titleEn}</div>
                       )}
+                    </div>
+
+                    <div className="mb-3">
+                      <label className="form-label fw-semibold">
+                        {t.captionTextEnLabel || 'Caption / Description (English)'}
+                      </label>
+                      <textarea
+                        className="form-control"
+                        rows="2"
+                        placeholder="Optional caption describing the event setup..."
+                        value={form.captionEn}
+                        onChange={(e) => handleChange('captionEn', e.target.value)}
+                        maxLength={500}
+                      />
                     </div>
 
                     <div className="mb-3">
@@ -214,14 +243,27 @@ export default function GalleryModal({ isOpen, initialData, onClose, onSave }) {
                 {activeTab === 'marathi' && (
                   <div>
                     <div className="mb-3">
-                      <label className="form-label fw-semibold">शीर्षक / कॅप्शन (मराठी)</label>
+                      <label className="form-label fw-semibold">{t.captionMrLabel || 'शीर्षक / कॅप्शन (मराठी)'}</label>
                       <input
                         type="text"
                         className="form-control"
-                        placeholder="उदा. भव्य लग्न जेवण मांडणी"
+                        placeholder={t.captionMrPlaceholder || 'उदा. भव्य लग्न जेवण मांडणी'}
                         value={form.titleMr}
                         onChange={(e) => handleChange('titleMr', e.target.value)}
                         maxLength={120}
+                        lang="mr"
+                      />
+                    </div>
+
+                    <div className="mb-3">
+                      <label className="form-label fw-semibold">{t.captionTextMrLabel || 'तपशील / वर्णन (मराठी)'}</label>
+                      <textarea
+                        className="form-control"
+                        rows="2"
+                        placeholder="कार्यक्रमाच्या फोटोबद्दल मराठी माहिती..."
+                        value={form.captionMr}
+                        onChange={(e) => handleChange('captionMr', e.target.value)}
+                        maxLength={500}
                         lang="mr"
                       />
                     </div>
@@ -297,7 +339,31 @@ export default function GalleryModal({ isOpen, initialData, onClose, onSave }) {
                       </div>
 
                       <div className="col-md-6">
-                        <label className="form-label fw-semibold">Display Order</label>
+                        <label className="form-label fw-semibold">{t.locationEnLabel || 'Event Location (English)'}</label>
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="e.g. Pune"
+                          value={form.locationEn}
+                          onChange={(e) => handleChange('locationEn', e.target.value)}
+                          maxLength={120}
+                        />
+                      </div>
+
+                      <div className="col-md-6">
+                        <label className="form-label fw-semibold">{t.locationMrLabel || 'कार्यक्रमाचे ठिकाण (मराठी)'}</label>
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="उदा. पुणे"
+                          value={form.locationMr}
+                          onChange={(e) => handleChange('locationMr', e.target.value)}
+                          maxLength={120}
+                        />
+                      </div>
+
+                      <div className="col-md-6">
+                        <label className="form-label fw-semibold">{t.displayOrderLabel || 'Display Order'}</label>
                         <input
                           type="number"
                           className="form-control"

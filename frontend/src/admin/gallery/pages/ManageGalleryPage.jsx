@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
 import {
   fetchAdminGallery,
   createGalleryItem,
@@ -24,6 +25,9 @@ const DEFAULT_FILTERS = {
 };
 
 export default function ManageGalleryPage() {
+  const { at, adminLang } = useAdminLanguage();
+  const t = at?.galleryAdmin || {};
+
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [data, setData] = useState({
     items: [],
@@ -32,6 +36,7 @@ export default function ManageGalleryPage() {
   });
   const [loading, setLoading] = useState(true);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [feedback, setFeedback] = useState(null);
 
   // Modals state
   const [photoModal, setPhotoModal] = useState({ isOpen: false, data: null });
@@ -44,8 +49,8 @@ export default function ManageGalleryPage() {
   const [submittingAction, setSubmittingAction] = useState(false);
 
   useEffect(() => {
-    document.title = 'Gallery Management | Aditi Caterers Admin';
-  }, []);
+    document.title = `${t.title || 'Gallery Management'} | Aditi Caterers Admin`;
+  }, [t.title]);
 
   useEffect(() => {
     let isMounted = true;
@@ -80,12 +85,26 @@ export default function ManageGalleryPage() {
   };
 
   const handleSavePhoto = async (payload, editId) => {
-    if (editId) {
-      await updateGalleryItem(editId, payload);
-    } else {
-      await createGalleryItem(payload);
+    try {
+      if (editId) {
+        await updateGalleryItem(editId, payload);
+        setFeedback({
+          type: 'success',
+          message: t.photoUpdatedSuccess || 'Gallery photo updated successfully in MongoDB.',
+        });
+      } else {
+        await createGalleryItem(payload);
+        setFeedback({
+          type: 'success',
+          message: t.photoSavedSuccess || 'Gallery photo saved successfully to MongoDB.',
+        });
+      }
+      setRefreshTrigger((prev) => prev + 1);
+    } catch (err) {
+      const msg = err?.userMessage || err?.response?.data?.message || err.message || (t.errSavePhoto || 'Failed to save gallery photo.');
+      setFeedback({ type: 'danger', message: msg });
+      throw err;
     }
-    setRefreshTrigger((prev) => prev + 1);
   };
 
   const handleOpenEdit = (photo) => {
@@ -105,9 +124,42 @@ export default function ManageGalleryPage() {
     setSubmittingAction(true);
     try {
       const { photo, actionType } = actionModal;
+      const photoName = (adminLang === 'mr' ? photo.title?.mr : photo.title?.en) || photo.title?.en || '';
 
       if (actionType === 'delete') {
         await deleteGalleryItem(photo.id);
+        setActionModal({ isOpen: false, photo: null, actionType: 'publish' });
+
+        // Immediately remove deleted photo from list & update counts
+        const remaining = data.items.filter((p) => p.id !== photo.id);
+        setData((prev) => {
+          const prevStatus = photo.status;
+          const nextCounts = { ...(prev.counts || {}) };
+          if (typeof nextCounts.total === 'number') {
+            nextCounts.total = Math.max(0, nextCounts.total - 1);
+          }
+          if (prevStatus && typeof nextCounts[prevStatus] === 'number') {
+            nextCounts[prevStatus] = Math.max(0, nextCounts[prevStatus] - 1);
+          }
+          return {
+            ...prev,
+            items: prev.items.filter((p) => p.id !== photo.id),
+            counts: nextCounts,
+            pagination: {
+              ...prev.pagination,
+              total: Math.max(0, (prev.pagination?.total || 1) - 1),
+            },
+          };
+        });
+
+        if (remaining.length === 0 && filters.page > 1) {
+          setFilters((prev) => ({ ...prev, page: prev.page - 1 }));
+        }
+
+        const successMsg = t.photoDeletedSuccess
+          ? t.photoDeletedSuccess.replace('{name}', photoName)
+          : `Gallery photo "${photoName}" deleted permanently from MongoDB.`;
+        setFeedback({ type: 'success', message: successMsg });
       } else {
         let targetStatus = 'draft';
         if (actionType === 'publish') targetStatus = 'published';
@@ -115,10 +167,23 @@ export default function ManageGalleryPage() {
         else if (actionType === 'archive') targetStatus = 'archived';
         else if (actionType === 'restore') targetStatus = 'draft';
         await updateGalleryStatus(photo.id, targetStatus);
+        setActionModal({ isOpen: false, photo: null, actionType: 'publish' });
+
+        const successMsg = t.photoStatusUpdated
+          ? t.photoStatusUpdated.replace('{name}', photoName).replace('{status}', targetStatus)
+          : `Gallery photo "${photoName}" status updated to ${targetStatus}.`;
+        setFeedback({ type: 'success', message: successMsg });
       }
 
-      setActionModal({ isOpen: false, photo: null, actionType: 'publish' });
       setRefreshTrigger((prev) => prev + 1);
+    } catch (err) {
+      const fallbackErr =
+        actionModal.actionType === 'delete'
+          ? (t.errDeletePhoto || 'Failed to delete gallery photo.')
+          : (t.errUpdateStatus || 'Failed to update gallery photo status.');
+      const msg = err?.userMessage || err?.response?.data?.message || err.message || fallbackErr;
+      setFeedback({ type: 'danger', message: msg });
+      setActionModal({ isOpen: false, photo: null, actionType: 'publish' });
     } finally {
       setSubmittingAction(false);
     }
@@ -139,28 +204,42 @@ export default function ManageGalleryPage() {
 
   return (
     <div>
+      {feedback && (
+        <div
+          className={`alert alert-${feedback.type} alert-dismissible fade show d-flex align-items-center mb-3`}
+          role="alert"
+        >
+          <i className={`bi ${feedback.type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'} me-2`} />
+          <div>{feedback.message}</div>
+          <button
+            type="button"
+            className="btn-close"
+            onClick={() => setFeedback(null)}
+            aria-label={t.closeBtn || 'Close'}
+          />
+        </div>
+      )}
+
       {/* Page Header */}
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
         <div>
           <h1 className="h3 fw-bold text-dark mb-1">
             <i className="bi bi-images me-2" style={{ color: '#641e2b' }}></i>
-            Gallery Management
+            {t.title || 'Gallery Management'}
           </h1>
           <p className="text-muted small mb-0">
-            Upload and manage event photos, food spreads, and catering arrangements displayed on the
-            website.
+            {t.description || 'Upload and manage event photos, food spreads, and catering arrangements displayed on the website.'}
           </p>
         </div>
 
         <div className="d-flex align-items-center gap-2">
-          {/* Stats summary */}
           {!loading && (
             <div className="d-none d-md-flex gap-2 me-2">
               <span className="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
-                {counts.published} Published
+                {(t.publishedCount || '{count} Published').replace('{count}', counts.published || 0)}
               </span>
               <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-2">
-                {counts.draft} Drafts
+                {(t.draftCount || '{count} Drafts').replace('{count}', counts.draft || 0)}
               </span>
             </div>
           )}
@@ -172,7 +251,7 @@ export default function ManageGalleryPage() {
             onClick={() => setPhotoModal({ isOpen: true, data: null })}
           >
             <i className="bi bi-plus-circle-fill"></i>
-            <span>Add Photo</span>
+            <span>{t.addPhotoBtn || 'Add Photo'}</span>
           </button>
         </div>
       </div>
@@ -195,7 +274,7 @@ export default function ManageGalleryPage() {
           >
             <span className="visually-hidden">Loading...</span>
           </div>
-          <p className="text-muted mb-0">Loading gallery photos...</p>
+          <p className="text-muted mb-0">{adminLang === 'mr' ? 'गॅलरी फोटो लोड होत आहेत...' : 'Loading gallery photos...'}</p>
         </div>
       ) : data.items.length === 0 ? (
         /* Empty / No Results State */
@@ -207,12 +286,12 @@ export default function ManageGalleryPage() {
             <i className="bi bi-images text-muted fs-2"></i>
           </div>
           <h3 className="h5 fw-bold text-dark mb-2">
-            {isFiltered ? 'No matching photos found' : 'No gallery photos yet'}
+            {isFiltered ? (t.noSearchResultsTitle || 'No matching photos found') : (t.noPhotosTitle || 'No gallery photos yet')}
           </h3>
           <p className="text-muted small mb-3">
             {isFiltered
-              ? 'Try adjusting your search keywords or filter options.'
-              : 'Upload your first event photograph to showcase your catering work on the website.'}
+              ? (t.noSearchResultsDesc || 'Try adjusting your search keywords or filter options.')
+              : (t.noPhotosDesc || 'Upload your first event photograph to showcase your catering work on the website.')}
           </p>
           {isFiltered && (
             <div>
@@ -222,7 +301,7 @@ export default function ManageGalleryPage() {
                 onClick={handleResetFilters}
               >
                 <i className="bi bi-arrow-counterclockwise me-1"></i>
-                Reset Filters
+                {t.resetFilters || 'Reset Filters'}
               </button>
             </div>
           )}
@@ -230,9 +309,8 @@ export default function ManageGalleryPage() {
       ) : (
         /* Photo Table */
         <>
-          {/* Total count */}
           <p className="text-muted small mb-2">
-            Total: <strong>{counts.total}</strong> photos · Showing <strong>{data.items.length}</strong> on this page
+            {(t.totalCount || 'Total: {count} Photos').replace('{count}', counts.total || 0)}
           </p>
 
           <GalleryTable
@@ -251,8 +329,9 @@ export default function ManageGalleryPage() {
           {pagination.totalPages > 1 && (
             <div className="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 mt-3">
               <span className="small text-muted">
-                Showing page <strong>{pagination.page}</strong> of{' '}
-                <strong>{pagination.totalPages}</strong> ({pagination.total} photos)
+                {adminLang === 'mr'
+                  ? `पृष्ठ ${pagination.page} पैकी ${pagination.totalPages} (${pagination.total} फोटो)`
+                  : `Showing page ${pagination.page} of ${pagination.totalPages} (${pagination.total} photos)`}
               </span>
 
               <nav aria-label="Gallery pagination">

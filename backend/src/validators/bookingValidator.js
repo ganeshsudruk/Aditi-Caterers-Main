@@ -16,17 +16,19 @@ const publicBookingSubmissionValidator = [
   body('customerName')
     .optional()
     .trim()
-    .isLength({ min: 2, max: 100 }),
+    .isLength({ min: 2, max: 100 })
+    .withMessage('Full name must be between 2 and 100 characters'),
 
   body('customer.phoneNumber')
     .optional()
     .trim()
     .matches(/^[0-9+ -]{10,15}$/)
-    .withMessage('Please provide a valid phone number (at least 10 digits)'),
+    .withMessage('Please provide a valid 10-digit mobile number'),
   body('mobile')
     .optional()
     .trim()
-    .matches(/^[0-9+ -]{10,15}$/),
+    .matches(/^[0-9+ -]{10,15}$/)
+    .withMessage('Please provide a valid 10-digit mobile number'),
 
   body('customer.email')
     .optional({ checkFalsy: true })
@@ -36,7 +38,8 @@ const publicBookingSubmissionValidator = [
   body('email')
     .optional({ checkFalsy: true })
     .trim()
-    .isEmail(),
+    .isEmail()
+    .withMessage('Please provide a valid email address'),
 
   body('event.eventType')
     .optional()
@@ -46,25 +49,28 @@ const publicBookingSubmissionValidator = [
   body('eventType')
     .optional()
     .trim()
-    .notEmpty(),
+    .notEmpty()
+    .withMessage('Event type is required'),
 
   body('event.eventDate')
     .optional({ checkFalsy: true })
     .isISO8601()
     .toDate()
-    .withMessage('Event date must be a valid ISO date'),
+    .withMessage('Event date must be a valid date'),
   body('eventDate')
     .optional({ checkFalsy: true })
     .isISO8601()
-    .toDate(),
+    .toDate()
+    .withMessage('Event date must be a valid date'),
 
   body('event.guestCount')
-    .optional()
+    .optional({ checkFalsy: true })
     .isInt({ min: 1, max: 50000 })
-    .withMessage('Guest count must be a positive integer'),
+    .withMessage('Guest count must be at least 1'),
   body('guestCount')
-    .optional()
-    .isInt({ min: 1, max: 50000 }),
+    .optional({ checkFalsy: true })
+    .isInt({ min: 1, max: 50000 })
+    .withMessage('Guest count must be at least 1'),
 
   body('customerMessage')
     .optional()

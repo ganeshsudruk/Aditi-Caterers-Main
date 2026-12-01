@@ -1,9 +1,14 @@
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
+
 export default function PackageFilters({
   filters,
   counts,
   onFilterChange,
   onReset,
 }) {
+  const { at } = useAdminLanguage();
+  const t = at?.packageAdmin || {};
+
   const isFiltered =
     filters.search ||
     filters.statusFilter !== 'all' ||
@@ -22,18 +27,18 @@ export default function PackageFilters({
             <input
               type="text"
               className="form-control bg-light border-start-0"
-              placeholder="Search packages by English or Marathi name..."
+              placeholder={t.searchPlaceholder || 'Search packages by English or Marathi name...'}
               value={filters.search}
               onChange={(e) => onFilterChange('search', e.target.value)}
-              aria-label="Search packages"
+              aria-label={t.searchPlaceholder || 'Search packages'}
             />
             {filters.search && (
               <button
                 type="button"
                 className="btn btn-light border"
                 onClick={() => onFilterChange('search', '')}
-                title="Clear search"
-                aria-label="Clear search"
+                title={t.clearSearch || 'Clear search'}
+                aria-label={t.clearSearch || 'Clear search'}
               >
                 <i className="bi bi-x-lg"></i>
               </button>
@@ -47,13 +52,12 @@ export default function PackageFilters({
             className="form-select"
             value={filters.statusFilter}
             onChange={(e) => onFilterChange('statusFilter', e.target.value)}
-            aria-label="Filter by package status"
+            aria-label={t.statusLabel || 'Filter by package status'}
           >
-            <option value="all">All Statuses ({counts.total})</option>
-            <option value="published">Published ({counts.published})</option>
-            <option value="draft">Drafts ({counts.draft})</option>
-            <option value="unpublished">Unpublished ({counts.unpublished})</option>
-            <option value="archived">Archived ({counts.archived})</option>
+            <option value="all">{t.filterAllStatuses || 'All Statuses'} ({counts.total || 0})</option>
+            <option value="published">{t.statusPublished || 'Published'} ({counts.published || 0})</option>
+            <option value="draft">{t.statusDraft || 'Drafts'} ({counts.draft || 0})</option>
+            <option value="unpublished">{t.statusUnpublished || 'Unpublished'} ({counts.unpublished || 0})</option>
           </select>
         </div>
 
@@ -63,11 +67,11 @@ export default function PackageFilters({
             className="form-select"
             value={filters.serviceTypeFilter}
             onChange={(e) => onFilterChange('serviceTypeFilter', e.target.value)}
-            aria-label="Filter by service type"
+            aria-label={t.serviceTypeLabel || 'Filter by service type'}
           >
-            <option value="all">All Service Types</option>
-            <option value="with_material">With Material</option>
-            <option value="without_material">Without Material</option>
+            <option value="all">{t.filterAllServices || 'All Service Types'}</option>
+            <option value="with_material">{t.filterWithMaterial || 'With Material'}</option>
+            <option value="without_material">{t.filterWithoutMaterial || 'Without Material'}</option>
           </select>
         </div>
 
@@ -77,13 +81,13 @@ export default function PackageFilters({
             className="form-select px-2"
             value={filters.sortBy}
             onChange={(e) => onFilterChange('sortBy', e.target.value)}
-            aria-label="Sort packages"
+            aria-label={t.sortLabel || 'Sort packages'}
           >
-            <option value="order_asc">Order</option>
+            <option value="order_asc">{t.colOrder || 'Order'}</option>
             <option value="name_asc">A-Z</option>
-            <option value="price_desc">Price: High</option>
-            <option value="price_asc">Price: Low</option>
-            <option value="created_desc">Newest</option>
+            <option value="price_desc">{t.sortPriceDesc || 'Price: High'}</option>
+            <option value="price_asc">{t.sortPriceAsc || 'Price: Low'}</option>
+            <option value="created_desc">{t.sortCreatedDesc || 'Newest'}</option>
           </select>
         </div>
 
@@ -94,7 +98,7 @@ export default function PackageFilters({
               type="button"
               className="btn btn-outline-secondary w-100 px-2"
               onClick={onReset}
-              title="Reset all filters"
+              title={t.resetFilters || 'Reset all filters'}
             >
               <i className="bi bi-arrow-counterclockwise"></i>
             </button>

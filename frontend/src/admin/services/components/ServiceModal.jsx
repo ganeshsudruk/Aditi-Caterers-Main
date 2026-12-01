@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { generateSlug } from '../../../services/serviceAdminService';
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
 
 export default function ServiceModal({
   isOpen,
@@ -7,6 +8,9 @@ export default function ServiceModal({
   onClose,
   onSave,
 }) {
+  const { at, adminLang } = useAdminLanguage();
+  const t = at?.services || {};
+
   const isEdit = !!initialData?.id;
 
   const [activeTab, setActiveTab] = useState('en'); // 'en', 'mr', 'settings'
@@ -73,9 +77,9 @@ export default function ServiceModal({
         slug: '',
       });
     }
-    setActiveTab('en');
+    setActiveTab(adminLang === 'mr' ? 'mr' : 'en');
     setErrors({});
-  }, [initialData, isOpen]);
+  }, [initialData, isOpen, adminLang]);
 
   if (!isOpen) return null;
 
@@ -119,15 +123,15 @@ export default function ServiceModal({
   const validate = () => {
     const errs = {};
     if (!formData.nameEn.trim()) {
-      errs.nameEn = 'English Service Name is required.';
+      errs.nameEn = t.valNameEnReq || 'English Service Name is required.';
     }
 
     if (formData.status === 'published' && !formData.nameMr.trim()) {
-      errs.nameMr = 'Marathi Service Name is required before publishing.';
+      errs.nameMr = t.valNameMrReq || 'Marathi Service Name is required before publishing.';
     }
 
     if (!formData.displayOrder || isNaN(formData.displayOrder) || formData.displayOrder < 1) {
-      errs.displayOrder = 'Display order must be a positive integer.';
+      errs.displayOrder = t.valOrderPos || 'Display order must be a positive integer.';
     }
 
     return errs;
@@ -147,6 +151,10 @@ export default function ServiceModal({
     setSubmitting(true);
     try {
       const payload = {
+        title: {
+          en: formData.nameEn.trim(),
+          mr: formData.nameMr.trim(),
+        },
         name: {
           en: formData.nameEn.trim(),
           mr: formData.nameMr.trim(),
@@ -202,7 +210,7 @@ export default function ServiceModal({
                   className={`bi ${isEdit ? 'bi-pencil-square' : 'bi-plus-circle-fill'} me-2`}
                   style={{ color: '#641e2b' }}
                 ></i>
-                {isEdit ? 'Edit Catering Service' : 'Add New Catering Service'}
+                {isEdit ? (t.modalEditTitle || 'Edit Catering Service') : (t.modalAddTitle || 'Add New Catering Service')}
               </h5>
               <button
                 type="button"
@@ -223,7 +231,7 @@ export default function ServiceModal({
                       style={activeTab === 'en' ? { backgroundColor: '#641e2b' } : {}}
                       onClick={() => setActiveTab('en')}
                     >
-                      <i className="bi bi-translate me-1"></i> English Content
+                      <i className="bi bi-translate me-1"></i> {t.tabEnglish || 'English Content'}
                     </button>
                   </li>
                   <li className="nav-item">
@@ -233,7 +241,7 @@ export default function ServiceModal({
                       style={activeTab === 'mr' ? { backgroundColor: '#641e2b' } : {}}
                       onClick={() => setActiveTab('mr')}
                     >
-                      <i className="bi bi-flag-fill me-1"></i> मराठी माहिती (Marathi)
+                      <i className="bi bi-flag-fill me-1"></i> {t.tabMarathi || 'मराठी माहिती (Marathi)'}
                     </button>
                   </li>
                   <li className="nav-item">
@@ -243,7 +251,7 @@ export default function ServiceModal({
                       style={activeTab === 'settings' ? { backgroundColor: '#641e2b' } : {}}
                       onClick={() => setActiveTab('settings')}
                     >
-                      <i className="bi bi-sliders me-1"></i> Image & Settings
+                      <i className="bi bi-sliders me-1"></i> {t.tabSettings || 'Image & Settings'}
                     </button>
                   </li>
                 </ul>
@@ -253,12 +261,12 @@ export default function ServiceModal({
                   <div className="d-flex flex-column gap-3">
                     <div>
                       <label className="form-label fw-semibold small text-dark">
-                        Service Name (English) <span className="text-danger">*</span>
+                        {t.nameEnLabel || 'Service Name (English)'} <span className="text-danger">*</span>
                       </label>
                       <input
                         type="text"
                         className={`form-control ${errors.nameEn ? 'is-invalid' : ''}`}
-                        placeholder="e.g. Wedding Catering"
+                        placeholder={t.nameEnPlaceholder || 'e.g. Wedding Catering'}
                         value={formData.nameEn}
                         onChange={(e) => handleTextChange('nameEn', e.target.value)}
                       />
@@ -267,12 +275,12 @@ export default function ServiceModal({
 
                     <div>
                       <label className="form-label fw-semibold small text-dark">
-                        Short Description (English)
+                        {t.shortDescEnLabel || 'Short Description (English)'}
                       </label>
                       <textarea
                         className="form-control"
                         rows="2"
-                        placeholder="Brief summary shown on service cards..."
+                        placeholder={t.shortDescEnPlaceholder || 'Brief summary shown on service cards...'}
                         value={formData.shortDescEn}
                         onChange={(e) => handleTextChange('shortDescEn', e.target.value)}
                       ></textarea>
@@ -280,12 +288,12 @@ export default function ServiceModal({
 
                     <div>
                       <label className="form-label fw-semibold small text-dark">
-                        Full Detailed Description (English)
+                        {t.fullDescEnLabel || 'Full Detailed Description (English)'}
                       </label>
                       <textarea
                         className="form-control"
                         rows="4"
-                        placeholder="Detailed service overview, menu highlights, and hospitality commitments..."
+                        placeholder={t.fullDescEnPlaceholder || 'Detailed service overview, menu highlights, and hospitality commitments...'}
                         value={formData.fullDescEn}
                         onChange={(e) => handleTextChange('fullDescEn', e.target.value)}
                       ></textarea>
@@ -294,14 +302,14 @@ export default function ServiceModal({
                     <div>
                       <div className="d-flex justify-content-between align-items-center mb-2">
                         <label className="form-label fw-semibold small text-dark mb-0">
-                          Highlights / Key Inclusions (English)
+                          {t.highlightsLabel || 'Highlights / Key Inclusions (English)'}
                         </label>
                         <button
                           type="button"
                           className="btn btn-sm btn-outline-secondary py-0"
                           onClick={() => handleAddHighlight('en')}
                         >
-                          <i className="bi bi-plus-lg me-1"></i> Add Item
+                          <i className="bi bi-plus-lg me-1"></i> {t.addHighlight || 'Add Item'}
                         </button>
                       </div>
                       {formData.highlightsEn.map((item, idx) => (
@@ -310,7 +318,7 @@ export default function ServiceModal({
                           <input
                             type="text"
                             className="form-control"
-                            placeholder="e.g. 50 to 1000+ guests capacity"
+                            placeholder={t.highlightPlaceholderEn || 'e.g. 50 to 1000+ guests capacity'}
                             value={item}
                             onChange={(e) => handleHighlightChange('en', idx, e.target.value)}
                           />
@@ -319,7 +327,7 @@ export default function ServiceModal({
                               type="button"
                               className="btn btn-outline-danger"
                               onClick={() => handleRemoveHighlight('en', idx)}
-                              title="Remove item"
+                              title={t.removeHighlight || 'Remove item'}
                             >
                               <i className="bi bi-x-lg"></i>
                             </button>
@@ -335,12 +343,12 @@ export default function ServiceModal({
                   <div className="d-flex flex-column gap-3">
                     <div>
                       <label className="form-label fw-semibold small text-dark">
-                        सेवेचे नाव (मराठी) {formData.status === 'published' && <span className="text-danger">*</span>}
+                        {t.nameMrLabel || 'सेवेचे नाव (मराठी)'} {formData.status === 'published' && <span className="text-danger">*</span>}
                       </label>
                       <input
                         type="text"
                         className={`form-control ${errors.nameMr ? 'is-invalid' : ''}`}
-                        placeholder="उदा. लग्न समारंभ केटरिंग"
+                        placeholder={t.nameMrPlaceholder || 'उदा. लग्न समारंभ केटरिंग'}
                         value={formData.nameMr}
                         onChange={(e) => handleTextChange('nameMr', e.target.value)}
                       />
@@ -349,12 +357,12 @@ export default function ServiceModal({
 
                     <div>
                       <label className="form-label fw-semibold small text-dark">
-                        संक्षिप्त माहिती (मराठी)
+                        {t.shortDescMrLabel || 'संक्षिप्त माहिती (मराठी)'}
                       </label>
                       <textarea
                         className="form-control"
                         rows="2"
-                        placeholder="सेवा कार्डवर दाखवण्यासाठी संक्षिप्त माहिती..."
+                        placeholder={t.shortDescMrPlaceholder || 'सेवा कार्डवर दाखवण्यासाठी संक्षिप्त माहिती...'}
                         value={formData.shortDescMr}
                         onChange={(e) => handleTextChange('shortDescMr', e.target.value)}
                       ></textarea>
@@ -362,12 +370,12 @@ export default function ServiceModal({
 
                     <div>
                       <label className="form-label fw-semibold small text-dark">
-                        सविस्तर माहिती (मराठी)
+                        {t.fullDescMrLabel || 'सविस्तर माहिती (मराठी)'}
                       </label>
                       <textarea
                         className="form-control"
                         rows="4"
-                        placeholder="सेवेची सविस्तर माहिती, खाद्यपदार्थांची पद्धत आणि वैशिष्ट्ये..."
+                        placeholder={t.fullDescMrPlaceholder || 'सेवेची सविस्तर माहिती, खाद्यपदार्थांची पद्धत आणि वैशिष्ट्ये...'}
                         value={formData.fullDescMr}
                         onChange={(e) => handleTextChange('fullDescMr', e.target.value)}
                       ></textarea>
@@ -376,14 +384,14 @@ export default function ServiceModal({
                     <div>
                       <div className="d-flex justify-content-between align-items-center mb-2">
                         <label className="form-label fw-semibold small text-dark mb-0">
-                          प्रमुख वैशिष्ट्ये (मराठी)
+                          {t.highlightsLabel || 'प्रमुख वैशिष्ट्ये (मराठी)'}
                         </label>
                         <button
                           type="button"
                           className="btn btn-sm btn-outline-secondary py-0"
                           onClick={() => handleAddHighlight('mr')}
                         >
-                          <i className="bi bi-plus-lg me-1"></i> नवीन जोडा
+                          <i className="bi bi-plus-lg me-1"></i> {t.addHighlight || 'नवीन जोडा'}
                         </button>
                       </div>
                       {formData.highlightsMr.map((item, idx) => (
@@ -392,7 +400,7 @@ export default function ServiceModal({
                           <input
                             type="text"
                             className="form-control"
-                            placeholder="उदा. ५० ते १०००+ पाहुण्यांची क्षमता"
+                            placeholder={t.highlightPlaceholderMr || 'उदा. ५० ते १०००+ पाहुण्यांची क्षमता'}
                             value={item}
                             onChange={(e) => handleHighlightChange('mr', idx, e.target.value)}
                           />
@@ -401,7 +409,7 @@ export default function ServiceModal({
                               type="button"
                               className="btn btn-outline-danger"
                               onClick={() => handleRemoveHighlight('mr', idx)}
-                              title="काढून टाका"
+                              title={t.removeHighlight || 'काढून टाका'}
                             >
                               <i className="bi bi-x-lg"></i>
                             </button>
@@ -417,17 +425,17 @@ export default function ServiceModal({
                   <div className="row g-3">
                     <div className="col-12">
                       <label className="form-label fw-semibold small text-dark">
-                        Service Image URL (Optional)
+                        {t.imageUrlLabel || 'Service Image URL (Optional)'}
                       </label>
                       <input
                         type="url"
                         className="form-control"
-                        placeholder="https://images.unsplash.com/..."
+                        placeholder={t.imageUrlPlaceholder || 'https://images.unsplash.com/...'}
                         value={formData.imageUrl}
                         onChange={(e) => handleTextChange('imageUrl', e.target.value)}
                       />
                       <div className="form-text small">
-                        Provide a genuine, owner-approved photograph URL of the catering setup.
+                        {t.imageHelp || 'Provide a genuine, owner-approved photograph URL of the catering setup.'}
                       </div>
                     </div>
 
@@ -449,7 +457,7 @@ export default function ServiceModal({
 
                     <div className="col-md-6">
                       <label className="form-label fw-semibold small text-dark">
-                        Display Order <span className="text-danger">*</span>
+                        {t.displayOrderLabel || 'Display Order'} <span className="text-danger">*</span>
                       </label>
                       <input
                         type="number"
@@ -465,22 +473,22 @@ export default function ServiceModal({
 
                     <div className="col-md-6">
                       <label className="form-label fw-semibold small text-dark">
-                        Initial Service Status
+                        {t.statusLabel || 'Initial Service Status'}
                       </label>
                       <select
                         className="form-select"
                         value={formData.status}
                         onChange={(e) => handleTextChange('status', e.target.value)}
                       >
-                        <option value="draft">Draft (Private)</option>
-                        <option value="published">Published (Public)</option>
-                        <option value="unpublished">Unpublished (Hidden)</option>
+                        <option value="draft">{t.statusDraft || 'Draft'}</option>
+                        <option value="published">{t.statusPublished || 'Published'}</option>
+                        <option value="unpublished">{t.statusUnpublished || 'Unpublished'}</option>
                       </select>
                     </div>
 
                     <div className="col-12">
                       <label className="form-label fw-semibold small text-dark">
-                        URL Slug
+                        {t.slugLabel || 'URL Slug'}
                       </label>
                       <input
                         type="text"
@@ -489,7 +497,7 @@ export default function ServiceModal({
                         onChange={(e) => handleTextChange('slug', e.target.value)}
                       />
                       <div className="form-text small">
-                        Used for routing on public service details page (e.g. <code>wedding</code>).
+                        {t.slugHelp || 'Used for routing on public service details page (e.g. wedding).'}
                       </div>
                     </div>
                   </div>
@@ -503,7 +511,7 @@ export default function ServiceModal({
                   onClick={onClose}
                   disabled={submitting}
                 >
-                  Cancel
+                  {t.cancelBtn || 'Cancel'}
                 </button>
                 <button
                   type="submit"
@@ -511,7 +519,11 @@ export default function ServiceModal({
                   style={{ backgroundColor: '#641e2b', borderColor: '#641e2b' }}
                   disabled={submitting}
                 >
-                  {submitting ? 'Saving...' : isEdit ? 'Update Service' : 'Save Service'}
+                  {submitting
+                    ? (t.savingBtn || 'Saving...')
+                    : isEdit
+                    ? (t.saveBtn || 'Update Service')
+                    : (t.saveBtn || 'Save Service')}
                 </button>
               </div>
             </form>

@@ -1,45 +1,73 @@
+import { useEffect } from 'react';
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
+
 export default function ServiceActionModal({
   isOpen,
   service,
-  actionType, // 'publish', 'unpublish', 'archive', 'restore'
+  actionType, // 'publish', 'unpublish', 'restore', 'delete'
   onClose,
   onConfirm,
   submitting,
 }) {
+  const { at } = useAdminLanguage();
+  const t = at?.services || {};
+
+  useEffect(() => {
+    // Reset scroll when modal opens
+  }, [isOpen]);
+
   if (!isOpen || !service) return null;
+
+  const serviceName = service.title?.en || service.name?.en || 'this service';
 
   const configs = {
     publish: {
-      title: 'Publish Catering Service',
+      title: t.publishModalTitle || 'Publish Catering Service',
       icon: 'bi-check-circle-fill text-success',
-      desc: `Are you sure you want to publish "${service.name?.en || 'this service'}"? It will become publicly visible to website visitors on the Services page and in enquiry selection.`,
-      btnText: 'Yes, Publish Service',
+      desc: t.publishModalDesc
+        ? t.publishModalDesc.replace('{name}', serviceName)
+        : `Are you sure you want to publish "${serviceName}"? It will become publicly visible to website visitors on the Services page and in the services dropdown.`,
+      btnText: t.publishConfirmBtn || 'Yes, Publish Service',
       btnClass: 'btn-success',
     },
     unpublish: {
-      title: 'Unpublish Catering Service',
+      title: t.unpublishModalTitle || 'Unpublish Catering Service',
       icon: 'bi-eye-slash-fill text-warning',
-      desc: `Remove "${service.name?.en || 'this service'}" from public display? The service will be hidden from website visitors but preserved in the Admin Panel.`,
-      btnText: 'Yes, Unpublish',
+      desc: t.unpublishModalDesc
+        ? t.unpublishModalDesc.replace('{name}', serviceName)
+        : `Remove "${serviceName}" from public display? The service will be hidden from website visitors and the dropdown but preserved in the Admin Panel.`,
+      btnText: t.unpublishConfirmBtn || 'Yes, Unpublish',
       btnClass: 'btn-warning',
     },
-    archive: {
-      title: 'Archive Catering Service',
-      icon: 'bi-archive-fill text-danger',
-      desc: `Are you sure you want to archive "${service.name?.en || 'this service'}"? It will be hidden from the active list and website, preserving past event and booking records intact.`,
-      btnText: 'Yes, Archive Service',
+    delete: {
+      title: t.confirmDeleteTitle || 'Permanently Delete Service',
+      icon: 'bi-exclamation-triangle-fill text-danger',
+      desc: t.confirmDeleteDesc
+        ? t.confirmDeleteDesc.replace('{name}', serviceName)
+        : `Are you sure you want to permanently delete "${serviceName}" from MongoDB? This record will be completely erased and cannot be recovered.`,
+      btnText: t.confirmDeleteBtn || 'Yes, Delete Permanently',
       btnClass: 'btn-danger',
     },
     restore: {
-      title: 'Restore Catering Service',
+      title: t.restoreModalTitle || 'Restore Catering Service',
       icon: 'bi-arrow-counterclockwise text-success',
-      desc: `Restore "${service.name?.en || 'this service'}" to active Draft status? You can review its content before publishing it live.`,
-      btnText: 'Yes, Restore to Draft',
+      desc: t.restoreModalDesc
+        ? t.restoreModalDesc.replace('{name}', serviceName)
+        : `Restore "${serviceName}" to active Draft status? You can review its content before publishing it live.`,
+      btnText: t.restoreConfirmBtn || 'Yes, Restore to Draft',
       btnClass: 'btn-success',
     },
   };
 
   const cfg = configs[actionType] || configs.publish;
+
+  const handleFinalConfirm = () => {
+    if (actionType === 'delete') {
+      onConfirm('permanent-delete');
+    } else {
+      onConfirm();
+    }
+  };
 
   return (
     <>
@@ -54,8 +82,8 @@ export default function ServiceActionModal({
         style={{ zIndex: 1055 }}
       >
         <div className="modal-dialog modal-dialog-centered">
-          <div className="modal-content border-0 shadow rounded-4">
-            <div className="modal-header border-bottom px-4 py-3 bg-light rounded-top-4">
+          <div className="modal-content border-0 shadow rounded-4 overflow-hidden">
+            <div className="modal-header border-bottom px-4 py-3 bg-light">
               <h5 className="modal-title fw-bold text-dark d-flex align-items-center gap-2" id="service-action-title">
                 <i className={`bi ${cfg.icon}`}></i>
                 <span>{cfg.title}</span>
@@ -70,24 +98,33 @@ export default function ServiceActionModal({
 
             <div className="modal-body px-4 py-4">
               <p className="text-dark mb-0">{cfg.desc}</p>
+              {actionType === 'delete' && (
+                <div className="alert alert-danger py-2 px-3 small mt-3 mb-0 d-flex align-items-center gap-2">
+                  <i className="bi bi-exclamation-octagon-fill fs-5"></i>
+                  <span>
+                    <strong>{t.confirmDeleteWarning ? '' : 'Warning: '}</strong>
+                    {t.confirmDeleteWarning || 'This will permanently delete the service record from the database.'}
+                  </span>
+                </div>
+              )}
             </div>
 
-            <div className="modal-footer border-top px-4 py-3 bg-light rounded-bottom-4">
+            <div className="modal-footer border-top px-4 py-3 bg-light">
               <button
                 type="button"
                 className="btn btn-outline-secondary"
                 onClick={onClose}
                 disabled={submitting}
               >
-                Cancel
+                {t.cancelBtn || 'Cancel'}
               </button>
               <button
                 type="button"
                 className={`btn ${cfg.btnClass}`}
-                onClick={onConfirm}
+                onClick={handleFinalConfirm}
                 disabled={submitting}
               >
-                {submitting ? 'Processing...' : cfg.btnText}
+                {submitting ? (t.processing || 'Processing...') : cfg.btnText}
               </button>
             </div>
           </div>

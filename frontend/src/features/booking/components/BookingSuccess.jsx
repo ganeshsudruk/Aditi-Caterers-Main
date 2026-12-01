@@ -1,16 +1,74 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../../context/LanguageContext';
+import { eventTypesList } from '../../../services/bookingService';
 
 export default function BookingSuccess({ enquiryData, onResetForm }) {
   const { language, t } = useLanguage();
   const succ = t.bookingPage?.success || {};
 
-  const refNumber = enquiryData?.enquiryNumber || 'AC-ENQ-SUBMITTED';
+  const refNumber =
+    enquiryData?.enquiryNumber ||
+    enquiryData?.bookingNumber ||
+    enquiryData?.referenceId ||
+    enquiryData?.id ||
+    'AC-ENQ-SUBMITTED';
+
+  const customerName =
+    enquiryData?.customerName ||
+    enquiryData?.customerSnapshot?.name ||
+    enquiryData?.customerSnapshot?.fullName ||
+    enquiryData?.customer?.name ||
+    '—';
+
+  const rawEventType =
+    enquiryData?.eventType ||
+    enquiryData?.eventDetails?.eventType ||
+    '';
+  const eventMatch = eventTypesList?.find((e) => e.id === rawEventType);
+  const eventDisplay = eventMatch
+    ? (language === 'mr' ? eventMatch.label.mr : eventMatch.label.en)
+    : (rawEventType || '—');
+
+  const rawDate =
+    enquiryData?.eventDate ||
+    enquiryData?.eventDetails?.eventDate ||
+    '';
+  const eventDateDisplay =
+    rawDate && typeof rawDate === 'string' && rawDate.includes('T')
+      ? rawDate.split('T')[0]
+      : (rawDate || '—');
+
+  const guestCountDisplay =
+    enquiryData?.guestCount !== undefined && enquiryData?.guestCount !== null && enquiryData?.guestCount !== ''
+      ? enquiryData.guestCount
+      : enquiryData?.eventDetails?.guestCount !== undefined && enquiryData?.eventDetails?.guestCount !== null
+      ? enquiryData.eventDetails.guestCount
+      : '—';
+
+  const rawCatering =
+    enquiryData?.cateringType ||
+    enquiryData?.serviceType ||
+    '';
+
+  const formatCatering = (cat) => {
+    if (!cat) return '—';
+    if (cat === 'with-material' || cat === 'with_material') {
+      return language === 'mr' ? 'साहित्यासह' : 'With Material';
+    }
+    if (cat === 'without-material' || cat === 'without_material') {
+      return language === 'mr' ? 'साहित्याशिवाय' : 'Without Material';
+    }
+    if (cat === 'need-guidance') {
+      return language === 'mr' ? 'मार्गदर्शन हवे आहे' : 'Need Guidance';
+    }
+    return cat;
+  };
+  const cateringDisplay = formatCatering(rawCatering);
 
   const waMsg =
     language === 'mr'
-      ? `नमस्कार अदिती केटरर्स, मी वेबसाइटवरून केटरिंग चौकशी पाठवली आहे.\nसंदर्भ क्रमांक: ${refNumber}\nकार्यक्रम: ${enquiryData?.eventType || ''}\nतारीख: ${enquiryData?.eventDate || ''}\nपाहुणे: ${enquiryData?.guestCount || ''}\nकृपया कोटेशन आणि उपलब्धतेबद्दल सांगा.`
-      : `Hello Aditi Caterers, I submitted a catering booking enquiry on your website.\nReference: ${refNumber}\nEvent: ${enquiryData?.eventType || ''}\nDate: ${enquiryData?.eventDate || ''}\nGuests: ${enquiryData?.guestCount || ''}\nPlease share availability and quotation.`;
+      ? `नमस्कार अदिती केटरर्स, मी वेबसाइटवरून केटरिंग चौकशी पाठवली आहे.\nसंदर्भ क्रमांक: ${refNumber}\nकार्यक्रम: ${eventDisplay}\nतारीख: ${eventDateDisplay}\nपाहुणे: ${guestCountDisplay}\nकृपया कोटेशन आणि उपलब्धतेबद्दल सांगा.`
+      : `Hello Aditi Caterers, I submitted a catering booking enquiry on your website.\nReference: ${refNumber}\nEvent: ${eventDisplay}\nDate: ${eventDateDisplay}\nGuests: ${guestCountDisplay}\nPlease share availability and quotation.`;
 
   const waUrl = `https://wa.me/919975959391?text=${encodeURIComponent(waMsg)}`;
 
@@ -52,19 +110,19 @@ export default function BookingSuccess({ enquiryData, onResetForm }) {
 
           <div className="row g-2 small">
             <div className="col-5 text-muted">{succ.customer || 'Customer'}:</div>
-            <div className="col-7 fw-semibold text-dark">{enquiryData?.customerName}</div>
+            <div className="col-7 fw-semibold text-dark">{customerName}</div>
 
             <div className="col-5 text-muted">{succ.event || 'Event'}:</div>
-            <div className="col-7 fw-semibold text-dark text-capitalize">{enquiryData?.eventType}</div>
+            <div className="col-7 fw-semibold text-dark text-capitalize">{eventDisplay}</div>
 
             <div className="col-5 text-muted">{succ.date || 'Date'}:</div>
-            <div className="col-7 fw-semibold text-dark">{enquiryData?.eventDate}</div>
+            <div className="col-7 fw-semibold text-dark">{eventDateDisplay}</div>
 
             <div className="col-5 text-muted">{succ.guests || 'Guests'}:</div>
-            <div className="col-7 fw-semibold text-dark">{enquiryData?.guestCount}</div>
+            <div className="col-7 fw-semibold text-dark">{guestCountDisplay}</div>
 
             <div className="col-5 text-muted">{succ.catering || 'Catering'}:</div>
-            <div className="col-7 fw-semibold text-dark text-capitalize">{enquiryData?.cateringType}</div>
+            <div className="col-7 fw-semibold text-dark text-capitalize">{cateringDisplay}</div>
           </div>
         </div>
 

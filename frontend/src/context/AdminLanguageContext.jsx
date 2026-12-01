@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import AdminLanguageContext from './adminLanguageContextDef';
 import adminEn from '../locales/adminEn.json';
 import adminMr from '../locales/adminMr.json';
@@ -26,10 +26,15 @@ export default function AdminLanguageProvider({ children }) {
     setAdminLangState(next);
     try {
       localStorage.setItem(STORAGE_KEY, next);
+      document.documentElement.lang = next;
     } catch {
       // ignore storage errors
     }
   };
+
+  useEffect(() => {
+    document.documentElement.lang = adminLang === 'mr' ? 'mr' : 'en';
+  }, [adminLang]);
 
   const toggleAdminLang = () => {
     setAdminLang(adminLang === 'en' ? 'mr' : 'en');

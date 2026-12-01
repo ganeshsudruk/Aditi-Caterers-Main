@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import BrandLogo from './BrandLogo';
 import BookNowButton from './BookNowButton';
+import { getAllServices } from '../../services/serviceService';
 
 /**
  * MobileMenu – Right-side slide-in drawer for mobile navigation.
@@ -12,9 +13,31 @@ import BookNowButton from './BookNowButton';
  *  onClose – callback
  */
 export default function MobileMenu({ isOpen, onClose }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const location = useLocation();
   const [openSub, setOpenSub] = useState(null); // 'services' | 'menu' | null
+  const [publishedServices, setPublishedServices] = useState([]);
+
+  useEffect(() => {
+    let isMounted = true;
+    const loadServices = () => {
+      getAllServices()
+        .then((data) => {
+          if (isMounted && Array.isArray(data)) {
+            setPublishedServices(data);
+          }
+        })
+        .catch(() => {});
+    };
+
+    loadServices();
+    window.addEventListener('services-updated', loadServices);
+
+    return () => {
+      isMounted = false;
+      window.removeEventListener('services-updated', loadServices);
+    };
+  }, []);
 
   // Close drawer on route change
   useEffect(() => { onClose(); }, [location.pathname]);
@@ -38,16 +61,37 @@ export default function MobileMenu({ isOpen, onClose }) {
   const isActive = (path) =>
     path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
 
-  const serviceItems = [
-    { label: t.services.wedding,            route: '/services/wedding'          },
-    { label: t.services.birthday,           route: '/services/birthday'         },
-    { label: t.services.engagement,         route: '/services/engagement'       },
-    { label: t.services.reception,          route: '/services/reception'        },
-    { label: t.services.corporate,          route: '/services/corporate'        },
-    { label: t.services.religious,          route: '/services/religious'        },
-    { label: t.services['family-functions'] || t.services.familyFunctions, route: '/services/family-functions'},
-    { label: t.services.other,              route: '/services/other'            },
-  ];
+  const getServiceLabel = (s) => {
+    if (!s) return '';
+    if (language === 'mr') {
+      return (
+        (typeof s.title?.mr === 'string' && s.title.mr.trim()) ||
+        (typeof s.name?.mr === 'string' && s.name.mr.trim()) ||
+        (typeof s.title?.en === 'string' && s.title.en.trim()) ||
+        (typeof s.name?.en === 'string' && s.name.en.trim()) ||
+        (typeof s.title === 'string' && s.title.trim()) ||
+        (typeof s.name === 'string' && s.name.trim()) ||
+        s.slug
+      );
+    }
+    return (
+      (typeof s.title?.en === 'string' && s.title.en.trim()) ||
+      (typeof s.name?.en === 'string' && s.name.en.trim()) ||
+      (typeof s.title?.mr === 'string' && s.title.mr.trim()) ||
+      (typeof s.name?.mr === 'string' && s.name.mr.trim()) ||
+      (typeof s.title === 'string' && s.title.trim()) ||
+      (typeof s.name === 'string' && s.name.trim()) ||
+      s.slug
+    );
+  };
+
+  // Dynamic service items fetched directly from MongoDB via API
+  const serviceItems = publishedServices
+    .filter((s) => s && s.slug && (s.status === 'published' || !s.status) && s.isActive !== false)
+    .map((s) => ({
+      label: getServiceLabel(s),
+      route: `/services/${s.slug}`,
+    }));
 
   const menuItems = [
     { label: t.menu.breakfast,     route: '/menu/breakfast'     },
@@ -111,15 +155,25 @@ export default function MobileMenu({ isOpen, onClose }) {
             id="drawer-services-sub"
             className={`ac-drawer-sub ${openSub === 'services' ? 'ac-open' : ''}`}
           >
-            {serviceItems.map(({ label, route }) => (
+            {serviceItems.length === 0 ? (
               <Link
-                key={route}
-                to={route}
-                className={`ac-drawer-sub-link ${location.pathname === route ? 'active' : ''}`}
+                to="/services"
+                className="ac-drawer-sub-link text-muted"
+                onClick={onClose}
               >
-                {label}
+                {t.nav.services}
               </Link>
-            ))}
+            ) : (
+              serviceItems.map(({ label, route }) => (
+                <Link
+                  key={route}
+                  to={route}
+                  className={`ac-drawer-sub-link ${location.pathname === route ? 'active' : ''}`}
+                >
+                  {label}
+                </Link>
+              ))
+            )}
           </div>
 
           {/* Food Menu accordion */}

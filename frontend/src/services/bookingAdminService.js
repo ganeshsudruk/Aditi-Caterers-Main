@@ -94,7 +94,7 @@ export function mapBackendBooking(b) {
       specialDietary: b.catering?.specialDietary || '',
       budgetRange: b.catering?.budgetRange || '',
     },
-    quotation: b.quotation || {
+    quotation: b.quotation || b.quotationDetails || {
       status: 'Not Prepared',
       referenceNumber: '',
       amount: 0,
@@ -246,7 +246,16 @@ export async function addInternalNote(id, noteText, adminName = 'Administrator')
  * Add a communication record
  */
 export async function addCommunicationLog(id, logData, adminName = 'Administrator') {
-  return { success: true };
+  const payload = {
+    channel: logData.channel || 'Phone',
+    summary: logData.summary || logData.message || logData.notes || '',
+    followUpAt: logData.followUpAt || null,
+  };
+  const res = await api.post(`/admin/bookings/${id}/communication`, payload);
+  if (res?.data?.success && res.data.data) {
+    return res.data.data;
+  }
+  return res.data;
 }
 
 /**

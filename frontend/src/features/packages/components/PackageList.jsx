@@ -15,7 +15,9 @@ export default function PackageList({ packages = [] }) {
     { id: 'custom', label: listingText.filters.custom },
   ];
 
-  const activePackages = packages.filter((p) => p.isActive !== false);
+  const activePackages = packages.filter(
+    (p) => p.isActive !== false && (!p.status || p.status === 'published')
+  );
 
   const filteredPackages =
     activeFilter === 'all'

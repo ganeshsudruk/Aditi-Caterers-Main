@@ -1,7 +1,15 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
 
 export default function MenuItemPreviewModal({ item, isOpen, onClose }) {
-  const [lang, setLang] = useState('en');
+  const { at, adminLang } = useAdminLanguage();
+  const t = at?.menuAdmin || {};
+
+  const [lang, setLang] = useState(adminLang || 'en');
+
+  useEffect(() => {
+    setLang(adminLang || 'en');
+  }, [adminLang, isOpen]);
 
   if (!isOpen || !item) return null;
 
@@ -28,22 +36,22 @@ export default function MenuItemPreviewModal({ item, isOpen, onClose }) {
               <div>
                 <h5 className="modal-title fw-bold text-dark d-flex align-items-center gap-2 mb-0" id="menu-preview-title">
                   <i className="bi bi-display text-primary"></i>
-                  <span>Public Menu Item Preview</span>
+                  <span>{t.previewTitle || 'Public Menu Item Preview'}</span>
                 </h5>
                 <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle small mt-1">
-                  Admin Preview Mode — Simulates live food menu view
+                  {t.previewNotice || 'Admin Preview Mode — Simulates live food menu view'}
                 </span>
               </div>
 
               <div className="d-flex align-items-center gap-2">
-                <div className="btn-group btn-group-sm" role="group" aria-label="Preview language">
+                <div className="btn-group btn-group-sm" role="group" aria-label={t.previewTitle || 'Preview language'}>
                   <button
                     type="button"
                     className={`btn ${lang === 'en' ? 'btn-primary' : 'btn-outline-secondary'}`}
                     style={lang === 'en' ? { backgroundColor: '#641e2b', borderColor: '#641e2b' } : {}}
                     onClick={() => setLang('en')}
                   >
-                    English
+                    {t.previewLangEn || 'English'}
                   </button>
                   <button
                     type="button"
@@ -51,7 +59,7 @@ export default function MenuItemPreviewModal({ item, isOpen, onClose }) {
                     style={lang === 'mr' ? { backgroundColor: '#641e2b', borderColor: '#641e2b' } : {}}
                     onClick={() => setLang('mr')}
                   >
-                    मराठी
+                    {t.previewLangMr || 'मराठी'}
                   </button>
                 </div>
 
@@ -59,7 +67,7 @@ export default function MenuItemPreviewModal({ item, isOpen, onClose }) {
                   type="button"
                   className="btn-close"
                   onClick={onClose}
-                  aria-label="Close modal"
+                  aria-label={t.closeBtn || 'Close modal'}
                 ></button>
               </div>
             </div>
@@ -87,32 +95,40 @@ export default function MenuItemPreviewModal({ item, isOpen, onClose }) {
                       <div>
                         <div className="d-flex align-items-center gap-2 mb-2">
                           <span className="badge bg-light text-dark border">
-                            {item.categoryName?.en || item.categoryId}
+                            {lang === 'mr'
+                              ? (item.categoryName?.mr || item.categoryName?.en || item.categoryId)
+                              : (item.categoryName?.en || item.categoryName?.mr || item.categoryId)}
                           </span>
                           {item.foodType === 'veg' ? (
                             <span className="badge bg-success-subtle text-success border border-success-subtle">
-                              Pure Veg
+                              {t.filterVeg || 'Pure Veg'}
+                            </span>
+                          ) : item.foodType === 'jain' ? (
+                            <span className="badge bg-primary-subtle text-primary border border-primary-subtle">
+                              {t.filterJain || 'Jain Friendly'}
                             </span>
                           ) : (
                             <span className="badge bg-danger-subtle text-danger border border-danger-subtle">
-                              Non-Veg
+                              {t.filterNonVeg || 'Non-Veg'}
                             </span>
                           )}
                           {item.featured && (
                             <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-                              Special
+                              {t.specialBadge || 'Special'}
                             </span>
                           )}
                         </div>
 
                         <h3 className="h5 fw-bold text-dark mb-2">{name}</h3>
-                        <p className="text-muted small mb-3">{desc || 'No description provided.'}</p>
+                        <p className="text-muted small mb-3">
+                          {desc || (lang === 'mr' ? 'माहिती उपलब्ध नाही.' : 'No description provided.')}
+                        </p>
                       </div>
 
                       {ingredients && ingredients.length > 0 && (
                         <div className="pt-2 border-top">
                           <span className="small fw-semibold text-dark d-block mb-1">
-                            {lang === 'mr' ? 'प्रमुख साहित्य:' : 'Key Ingredients:'}
+                            {lang === 'mr' ? (t.dishIngredients ? `${t.dishIngredients}:` : 'प्रमुख साहित्य:') : 'Key Ingredients:'}
                           </span>
                           <div className="d-flex flex-wrap gap-1">
                             {ingredients.map((ing, i) => (
@@ -131,7 +147,7 @@ export default function MenuItemPreviewModal({ item, isOpen, onClose }) {
 
             <div className="modal-footer border-top px-4 py-3 bg-light">
               <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
-                Close Preview
+                {t.closeBtn || 'Close Preview'}
               </button>
             </div>
           </div>

@@ -4,9 +4,11 @@ const mongoose = require('mongoose');
 
 const Admin = require('../models/Admin');
 const Service = require('../models/Service');
+const EventType = require('../models/EventType');
 const MenuCategory = require('../models/MenuCategory');
 const MenuItem = require('../models/MenuItem');
 const Package = require('../models/Package');
+const Gallery = require('../models/Gallery');
 const WebsiteSetting = require('../models/WebsiteSetting');
 const FAQ = require('../models/FAQ');
 
@@ -190,6 +192,140 @@ const seedInitialData = async () => {
     } else {
       console.log(`[Seed] Menu items already exist (${itemCount} found).`);
     }
+
+    // 6. Initial Event Types
+    const eventTypeCount = await EventType.countDocuments();
+    const eventTypeMap = {};
+    if (eventTypeCount === 0) {
+      console.log('[Seed] Seeding default event types...');
+      const defaultEventTypes = [
+        {
+          name: { en: 'Wedding', mr: 'लग्न समारंभ' },
+          slug: 'wedding',
+          description: { en: 'Grand wedding banquets, muhurat meals, and receptions.', mr: 'भव्य लग्नसोहळा, मुहूर्ताचे जेवण आणि स्वागत समारंभ.' },
+          displayOrder: 1,
+          isActive: true,
+          createdBy: primaryAdmin?._id || null,
+        },
+        {
+          name: { en: 'Birthday', mr: 'वाढदिवस' },
+          slug: 'birthday',
+          description: { en: 'Kids birthdays, milestone parties, and celebrations.', mr: 'लहान मुलांचे वाढदिवस आणि कौटुंबिक आनंदोत्सव.' },
+          displayOrder: 2,
+          isActive: true,
+          createdBy: primaryAdmin?._id || null,
+        },
+        {
+          name: { en: 'Engagement', mr: 'साखरपुडा' },
+          slug: 'engagement',
+          description: { en: 'Traditional engagement ceremonies and family feasts.', mr: 'पारंपारिक साखरपुडा समारंभ आणि मेजवानी.' },
+          displayOrder: 3,
+          isActive: true,
+          createdBy: primaryAdmin?._id || null,
+        },
+        {
+          name: { en: 'Corporate Event', mr: 'कॉर्पोरेट कार्यक्रम' },
+          slug: 'corporate',
+          description: { en: 'Corporate seminars, annual functions, and lunches.', mr: 'कॉर्पोरेट सेमिनार, स्नेहसंमेलन आणि दुपारचे भोजन.' },
+          displayOrder: 4,
+          isActive: true,
+          createdBy: primaryAdmin?._id || null,
+        },
+      ];
+
+      for (const et of defaultEventTypes) {
+        const created = await EventType.create(et);
+        eventTypeMap[created.slug] = created;
+      }
+      console.log('[Seed] Default event types created.');
+    } else {
+      const existingETs = await EventType.find().lean();
+      existingETs.forEach((et) => {
+        eventTypeMap[et.slug] = et;
+      });
+      console.log(`[Seed] Event types already exist (${existingETs.length} found).`);
+    }
+
+    // 7. Initial Services
+    const { canonicalServices } = require('./seedServices');
+    console.log('[Seed] Ensuring canonical services are seeded in MongoDB...');
+    for (const item of canonicalServices) {
+      let eventTypeIds = [];
+      if (item.eventTypeSlug) {
+        const et = await EventType.findOne({ slug: item.eventTypeSlug, deletedAt: null }).lean();
+        if (et) {
+          eventTypeIds.push(et._id);
+        }
+      }
+
+      await Service.findOneAndUpdate(
+        { slug: item.slug },
+        {
+          $set: {
+            title: item.title,
+            name: item.name,
+            shortDescription: item.shortDescription,
+            description: item.description,
+            serviceType: item.serviceType,
+            eventTypes: eventTypeIds,
+            image: item.image,
+            displayOrder: item.displayOrder,
+            isFeatured: item.isFeatured,
+            featured: item.featured,
+            status: item.status,
+            isActive: item.isActive,
+            priceDisplay: item.priceDisplay,
+            publishedAt: new Date(),
+            updatedBy: primaryAdmin?._id || null,
+          },
+          $setOnInsert: {
+            slug: item.slug,
+            createdBy: primaryAdmin?._id || null,
+            createdAt: new Date(),
+          },
+        },
+        { upsert: true, returnDocument: 'after' }
+      );
+    }
+    console.log('[Seed] Canonical services verified in MongoDB.');
+
+    // 8. Initial Canonical Packages (if not already present)
+    const { canonicalPackages } = require('./seedPackages');
+    console.log('[Seed] Ensuring canonical User-Side packages exist in MongoDB...');
+    for (const pkg of canonicalPackages) {
+      await Package.findOneAndUpdate(
+        { slug: pkg.slug },
+        {
+          $setOnInsert: {
+            ...pkg,
+            publishedAt: new Date(),
+            createdBy: primaryAdmin?._id || null,
+            updatedBy: primaryAdmin?._id || null,
+          },
+        },
+        { upsert: true, returnDocument: 'after' }
+      );
+    }
+    console.log('[Seed] Canonical packages verified in MongoDB.');
+
+    // 9. Initial Canonical Gallery Items (preserving existing records)
+    const { canonicalGalleryItems } = require('./seedGallery');
+    console.log('[Seed] Ensuring canonical User-Side gallery items exist in MongoDB...');
+    for (const gal of canonicalGalleryItems) {
+      await Gallery.findOneAndUpdate(
+        { 'title.en': gal.title.en },
+        {
+          $setOnInsert: {
+            ...gal,
+            publishedAt: new Date(),
+            createdBy: primaryAdmin?._id || null,
+            updatedBy: primaryAdmin?._id || null,
+          },
+        },
+        { upsert: true, returnDocument: 'after' }
+      );
+    }
+    console.log('[Seed] Canonical gallery items verified in MongoDB.');
 
     console.log('[Seed] Database initialization finished successfully!');
     process.exit(0);

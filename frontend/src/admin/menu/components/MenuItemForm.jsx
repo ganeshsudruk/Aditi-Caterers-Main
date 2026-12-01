@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
 import { generateSlug } from '../../../services/menuAdminService';
 
 export default function MenuItemForm({
@@ -8,6 +9,9 @@ export default function MenuItemForm({
   onClose,
   onSave,
 }) {
+  const { at, adminLang } = useAdminLanguage();
+  const t = at?.menuAdmin || {};
+
   const isEdit = !!initialData?.id;
   const [activeTab, setActiveTab] = useState('en');
 
@@ -76,9 +80,9 @@ export default function MenuItemForm({
         slug: '',
       });
     }
-    setActiveTab('en');
+    setActiveTab(adminLang === 'mr' ? 'mr' : 'en');
     setErrors({});
-  }, [initialData, categories, isOpen]);
+  }, [initialData, categories, isOpen, adminLang]);
 
   if (!isOpen) return null;
 
@@ -121,19 +125,19 @@ export default function MenuItemForm({
   const validate = () => {
     const errs = {};
     if (!formData.nameEn.trim()) {
-      errs.nameEn = 'English Dish Name is required.';
+      errs.nameEn = t.valNameEnReq || 'English Dish Name is required.';
     }
 
     if (formData.status === 'published' && !formData.nameMr.trim()) {
-      errs.nameMr = 'Marathi Dish Name is required before publishing.';
+      errs.nameMr = t.valNameMrReq || 'Marathi Dish Name is required before publishing.';
     }
 
     if (!formData.categoryId) {
-      errs.categoryId = 'Please select a menu category.';
+      errs.categoryId = t.valCategoryReq || 'Please select a menu category.';
     }
 
     if (!formData.displayOrder || isNaN(formData.displayOrder) || formData.displayOrder < 1) {
-      errs.displayOrder = 'Display order must be a positive integer.';
+      errs.displayOrder = t.valOrderPos || 'Display order must be a positive integer.';
     }
 
     return errs;
@@ -207,13 +211,13 @@ export default function MenuItemForm({
                   className={`bi ${isEdit ? 'bi-pencil-square' : 'bi-plus-circle-fill'} me-2`}
                   style={{ color: '#641e2b' }}
                 ></i>
-                {isEdit ? 'Edit Menu Item' : 'Add New Menu Item'}
+                {isEdit ? (t.modalEditTitle || 'Edit Menu Item') : (t.modalAddTitle || 'Add New Menu Item')}
               </h5>
               <button
                 type="button"
                 className="btn-close"
                 onClick={onClose}
-                aria-label="Close modal"
+                aria-label={t.closeBtn || 'Close modal'}
               ></button>
             </div>
 
@@ -228,7 +232,7 @@ export default function MenuItemForm({
                       style={activeTab === 'en' ? { backgroundColor: '#641e2b' } : {}}
                       onClick={() => setActiveTab('en')}
                     >
-                      <i className="bi bi-translate me-1"></i> English Content
+                      <i className="bi bi-translate me-1"></i> {t.tabEnglish || 'English Content'}
                     </button>
                   </li>
                   <li className="nav-item">
@@ -238,7 +242,7 @@ export default function MenuItemForm({
                       style={activeTab === 'mr' ? { backgroundColor: '#641e2b' } : {}}
                       onClick={() => setActiveTab('mr')}
                     >
-                      <i className="bi bi-flag-fill me-1"></i> मराठी माहिती (Marathi)
+                      <i className="bi bi-flag-fill me-1"></i> {t.tabMarathi || 'मराठी माहिती (Marathi)'}
                     </button>
                   </li>
                   <li className="nav-item">
@@ -248,7 +252,7 @@ export default function MenuItemForm({
                       style={activeTab === 'settings' ? { backgroundColor: '#641e2b' } : {}}
                       onClick={() => setActiveTab('settings')}
                     >
-                      <i className="bi bi-sliders me-1"></i> Category & Options
+                      <i className="bi bi-sliders me-1"></i> {t.tabSettings || 'Category & Options'}
                     </button>
                   </li>
                 </ul>
@@ -258,12 +262,12 @@ export default function MenuItemForm({
                   <div className="d-flex flex-column gap-3">
                     <div>
                       <label className="form-label fw-semibold small text-dark">
-                        Dish Name (English) <span className="text-danger">*</span>
+                        {t.nameEnLabel || 'Dish Name (English)'} <span className="text-danger">*</span>
                       </label>
                       <input
                         type="text"
                         className={`form-control ${errors.nameEn ? 'is-invalid' : ''}`}
-                        placeholder="e.g. Maharashtrian Kanda Poha"
+                        placeholder={t.nameEnPlaceholder || 'e.g. Maharashtrian Kanda Poha'}
                         value={formData.nameEn}
                         onChange={(e) => handleTextChange('nameEn', e.target.value)}
                       />
@@ -272,12 +276,12 @@ export default function MenuItemForm({
 
                     <div>
                       <label className="form-label fw-semibold small text-dark">
-                        Short Description / Taste Profile (English)
+                        {t.descEnLabel || 'Short Description / Taste Profile (English)'}
                       </label>
                       <textarea
                         className="form-control"
                         rows="2"
-                        placeholder="e.g. Lightly spiced flattened rice cooked with crunchy onions, mustard, roasted peanuts..."
+                        placeholder={t.descEnPlaceholder || 'e.g. Lightly spiced flattened rice cooked with crunchy onions, mustard, roasted peanuts...'}
                         value={formData.descEn}
                         onChange={(e) => handleTextChange('descEn', e.target.value)}
                       ></textarea>
@@ -286,14 +290,14 @@ export default function MenuItemForm({
                     <div>
                       <div className="d-flex justify-content-between align-items-center mb-2">
                         <label className="form-label fw-semibold small text-dark mb-0">
-                          Ingredients List (English)
+                          {t.ingredientsEnLabel || 'Ingredients List (English)'}
                         </label>
                         <button
                           type="button"
                           className="btn btn-sm btn-outline-secondary py-0"
                           onClick={() => handleAddIngredient('en')}
                         >
-                          <i className="bi bi-plus-lg me-1"></i> Add Ingredient
+                          <i className="bi bi-plus-lg me-1"></i> {t.addIngredient || 'Add Ingredient'}
                         </button>
                       </div>
                       {formData.ingredientsEn.map((ing, idx) => (
@@ -311,7 +315,7 @@ export default function MenuItemForm({
                               type="button"
                               className="btn btn-outline-danger"
                               onClick={() => handleRemoveIngredient('en', idx)}
-                              title="Remove"
+                              title={t.removeIngredient || 'Remove'}
                             >
                               <i className="bi bi-x-lg"></i>
                             </button>
@@ -327,12 +331,12 @@ export default function MenuItemForm({
                   <div className="d-flex flex-column gap-3">
                     <div>
                       <label className="form-label fw-semibold small text-dark">
-                        पदार्थाचे नाव (मराठी) {formData.status === 'published' && <span className="text-danger">*</span>}
+                        {t.nameMrLabel || 'पदार्थाचे नाव (मराठी)'} {formData.status === 'published' && <span className="text-danger">*</span>}
                       </label>
                       <input
                         type="text"
                         className={`form-control ${errors.nameMr ? 'is-invalid' : ''}`}
-                        placeholder="उदा. पारंपारिक कांदा पोहे"
+                        placeholder={t.nameMrPlaceholder || 'उदा. पारंपारिक कांदा पोहे'}
                         value={formData.nameMr}
                         onChange={(e) => handleTextChange('nameMr', e.target.value)}
                       />
@@ -341,12 +345,12 @@ export default function MenuItemForm({
 
                     <div>
                       <label className="form-label fw-semibold small text-dark">
-                        संक्षिप्त माहिती / चवीचा तपशील (मराठी)
+                        {t.descMrLabel || 'संक्षिप्त माहिती / चवीचा तपशील (मराठी)'}
                       </label>
                       <textarea
                         className="form-control"
                         rows="2"
-                        placeholder="उदा. खमंग फोडणी, कांदा, भाजलेले शेंगदाणे, ताजी कोथिंबीर आणि खोबरे..."
+                        placeholder={t.descMrPlaceholder || 'उदा. खमंग फोडणी, कांदा, भाजलेले शेंगदाणे, ताजी कोथिंबीर आणि खोबरे...'}
                         value={formData.descMr}
                         onChange={(e) => handleTextChange('descMr', e.target.value)}
                       ></textarea>
@@ -355,14 +359,14 @@ export default function MenuItemForm({
                     <div>
                       <div className="d-flex justify-content-between align-items-center mb-2">
                         <label className="form-label fw-semibold small text-dark mb-0">
-                          साहित्य / घटकांची यादी (मराठी)
+                          {t.ingredientsMrLabel || 'साहित्य / घटकांची यादी (मराठी)'}
                         </label>
                         <button
                           type="button"
                           className="btn btn-sm btn-outline-secondary py-0"
                           onClick={() => handleAddIngredient('mr')}
                         >
-                          <i className="bi bi-plus-lg me-1"></i> घटक जोडा
+                          <i className="bi bi-plus-lg me-1"></i> {t.addIngredient || 'घटक जोडा'}
                         </button>
                       </div>
                       {formData.ingredientsMr.map((ing, idx) => (
@@ -380,7 +384,7 @@ export default function MenuItemForm({
                               type="button"
                               className="btn btn-outline-danger"
                               onClick={() => handleRemoveIngredient('mr', idx)}
-                              title="काढून टाका"
+                              title={t.removeIngredient || 'काढून टाका'}
                             >
                               <i className="bi bi-x-lg"></i>
                             </button>
@@ -396,7 +400,7 @@ export default function MenuItemForm({
                   <div className="row g-3">
                     <div className="col-md-6">
                       <label className="form-label fw-semibold small text-dark">
-                        Menu Category <span className="text-danger">*</span>
+                        {t.categoryLabel || 'Menu Category'} <span className="text-danger">*</span>
                       </label>
                       <select
                         className={`form-select ${errors.categoryId ? 'is-invalid' : ''}`}
@@ -405,7 +409,9 @@ export default function MenuItemForm({
                       >
                         {categories.map((c) => (
                           <option key={c.id} value={c.id}>
-                            {c.name?.en} ({c.name?.mr})
+                            {adminLang === 'mr'
+                              ? `${c.name?.mr || c.name?.en} (${c.name?.en})`
+                              : `${c.name?.en} (${c.name?.mr || ''})`}
                           </option>
                         ))}
                       </select>
@@ -414,22 +420,22 @@ export default function MenuItemForm({
 
                     <div className="col-md-6">
                       <label className="form-label fw-semibold small text-dark">
-                        Food Type (Dietary)
+                        {t.foodTypeLabel || 'Food Type (Dietary)'}
                       </label>
                       <select
                         className="form-select"
                         value={formData.foodType}
                         onChange={(e) => handleTextChange('foodType', e.target.value)}
                       >
-                        <option value="veg">Pure Vegetarian (शाकाहारी)</option>
-                        <option value="non-veg">Non-Vegetarian (मांसाहारी)</option>
-                        <option value="jain">Jain Friendly (जैन)</option>
+                        <option value="veg">{t.typeVeg || 'Pure Vegetarian (शाकाहारी)'}</option>
+                        <option value="non-veg">{t.typeNonVeg || 'Non-Vegetarian (मांसाहारी)'}</option>
+                        <option value="jain">{t.typeJain || 'Jain Friendly (जैन)'}</option>
                       </select>
                     </div>
 
                     <div className="col-md-6">
                       <label className="form-label fw-semibold small text-dark">
-                        Display Order <span className="text-danger">*</span>
+                        {t.displayOrderLabel || 'Display Order'} <span className="text-danger">*</span>
                       </label>
                       <input
                         type="number"
@@ -443,33 +449,30 @@ export default function MenuItemForm({
 
                     <div className="col-md-6">
                       <label className="form-label fw-semibold small text-dark">
-                        Status
+                        {t.statusLabel || 'Status'}
                       </label>
                       <select
                         className="form-select"
                         value={formData.status}
                         onChange={(e) => handleTextChange('status', e.target.value)}
                       >
-                        <option value="draft">Draft (Private)</option>
-                        <option value="published">Published (Public)</option>
-                        <option value="unpublished">Unpublished (Hidden)</option>
+                        <option value="draft">{t.statusDraft || 'Draft'}</option>
+                        <option value="published">{t.statusPublished || 'Published'}</option>
+                        <option value="unpublished">{t.statusUnpublished || 'Unpublished'}</option>
                       </select>
                     </div>
 
                     <div className="col-12">
                       <label className="form-label fw-semibold small text-dark">
-                        Dish Image URL (Optional)
+                        {t.imageUrlLabel || 'Dish Image URL (Optional)'}
                       </label>
                       <input
                         type="url"
                         className="form-control"
-                        placeholder="https://images.unsplash.com/..."
+                        placeholder={t.imageUrlPlaceholder || 'https://images.unsplash.com/...'}
                         value={formData.imageUrl}
                         onChange={(e) => handleTextChange('imageUrl', e.target.value)}
                       />
-                      <div className="form-text small">
-                        Owner-approved genuine food image representing this catering dish.
-                      </div>
                     </div>
 
                     {formData.imageUrl && (
@@ -496,7 +499,7 @@ export default function MenuItemForm({
                           onChange={(e) => handleTextChange('featured', e.target.checked)}
                         />
                         <label htmlFor="featuredCheck" className="form-check-label small fw-semibold text-dark">
-                          Mark as Popular / Chef Special dish (highlighted on website)
+                          {t.featuredLabel || 'Mark as Popular / Chef Special dish (highlighted on website)'}
                         </label>
                       </div>
                     </div>
@@ -511,7 +514,7 @@ export default function MenuItemForm({
                   onClick={onClose}
                   disabled={submitting}
                 >
-                  Cancel
+                  {t.cancelBtn || 'Cancel'}
                 </button>
                 <button
                   type="submit"
@@ -519,7 +522,11 @@ export default function MenuItemForm({
                   style={{ backgroundColor: '#641e2b', borderColor: '#641e2b' }}
                   disabled={submitting}
                 >
-                  {submitting ? 'Saving...' : isEdit ? 'Update Dish' : 'Save Dish'}
+                  {submitting
+                    ? (t.savingBtn || 'Saving...')
+                    : isEdit
+                    ? (t.saveBtn ? t.saveBtn : 'Update Dish')
+                    : (t.saveBtn || 'Save Dish')}
                 </button>
               </div>
             </form>

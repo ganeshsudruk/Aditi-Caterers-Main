@@ -1,35 +1,37 @@
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
+
 export default function PackageTable({
   packages,
   onEdit,
   onPreview,
   onPublish,
   onUnpublish,
-  onArchive,
-  onRestore,
+  onDelete,
   onReorder,
 }) {
+  const { at, adminLang } = useAdminLanguage();
+  const t = at?.packageAdmin || {};
+
   const getStatusBadge = (status) => {
     switch (status) {
       case 'published':
         return (
           <span className="badge bg-success-subtle text-success border border-success-subtle">
-            Published
+            {t.statusPublished || 'Published'}
           </span>
         );
       case 'draft':
         return (
           <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-            Draft
+            {t.statusDraft || 'Draft'}
           </span>
         );
       case 'unpublished':
         return (
           <span className="badge bg-info-subtle text-info-emphasis border border-info-subtle">
-            Unpublished
+            {t.statusUnpublished || 'Unpublished'}
           </span>
         );
-      case 'archived':
-        return <span className="badge bg-secondary-subtle text-secondary border">Archived</span>;
       default:
         return <span className="badge bg-light text-dark border">{status}</span>;
     }
@@ -41,41 +43,46 @@ export default function PackageTable({
         <table className="table table-hover align-middle mb-0">
           <thead className="table-light border-bottom">
             <tr>
-              <th scope="col" className="ps-4" style={{ width: '80px' }}>Order</th>
-              <th scope="col" style={{ width: '64px' }}>Image</th>
-              <th scope="col">Package Name</th>
-              <th scope="col">Guest Capacity</th>
-              <th scope="col">Price & Basis</th>
-              <th scope="col">Service Type</th>
-              <th scope="col">Status</th>
-              <th scope="col">Updated</th>
-              <th scope="col" className="text-end pe-4">Actions</th>
+              <th scope="col" className="ps-4" style={{ width: '80px' }}>{t.colOrder || 'Order'}</th>
+              <th scope="col" style={{ width: '64px' }}>{t.colImage || 'Image'}</th>
+              <th scope="col">{t.colPackage || 'Package Name'}</th>
+              <th scope="col">{t.colGuests || 'Guest Capacity'}</th>
+              <th scope="col">{t.colPrice || 'Price & Basis'}</th>
+              <th scope="col">{t.colServiceType || 'Service Type'}</th>
+              <th scope="col">{t.colStatus || 'Status'}</th>
+              <th scope="col">{t.colUpdated || 'Updated'}</th>
+              <th scope="col" className="text-end pe-4">{t.colActions || 'Actions'}</th>
             </tr>
           </thead>
           <tbody>
             {packages.map((pkg, index) => {
               const updatedStr = pkg.updatedAt
-                ? new Date(pkg.updatedAt).toLocaleDateString('en-IN', {
+                ? new Date(pkg.updatedAt).toLocaleDateString(adminLang === 'mr' ? 'mr-IN' : 'en-IN', {
                     day: 'numeric',
                     month: 'short',
                     year: 'numeric',
                   })
                 : '—';
 
+              const amount = pkg.price?.amount ?? pkg.pricing?.amount ?? 0;
               const priceStr =
-                pkg.price?.amount > 0
-                  ? `₹${Number(pkg.price.amount).toLocaleString('en-IN')}`
-                  : 'Contact for Quote';
+                amount > 0
+                  ? `₹${Number(amount).toLocaleString('en-IN')}`
+                  : (adminLang === 'mr' ? 'कोटेशननुसार' : 'Contact for Quote');
 
+              const guestBase = pkg.price?.guestBase || pkg.guestCount?.fixed || pkg.minimumGuests || 100;
               const basisStr =
                 pkg.price?.pricingBasis === 'per_person'
-                  ? 'Per Person / Plate'
-                  : pkg.price?.amount > 0
-                  ? `Fixed for ${pkg.guestCount?.fixed || 100} guests`
-                  : 'Custom';
+                  ? (adminLang === 'mr' ? 'प्रति व्यक्ती / प्लेट' : 'Per Person / Plate')
+                  : amount > 0
+                  ? (adminLang === 'mr' ? `${guestBase} पाहुण्यांसाठी निश्चित` : `Fixed for ${guestBase} guests`)
+                  : (adminLang === 'mr' ? 'कस्टम' : 'Custom');
 
-              const isWithMaterial = (pkg.serviceTypes || []).includes('with_material');
-              const isWithoutMaterial = (pkg.serviceTypes || []).includes('without_material');
+              const isWithMaterial = (pkg.serviceTypes || []).includes('with_material') || pkg.packageType === 'with-material';
+              const isWithoutMaterial = (pkg.serviceTypes || []).includes('without_material') || pkg.packageType === 'without-material';
+
+              const primaryName = adminLang === 'mr' ? (pkg.name?.mr || pkg.name?.en) : (pkg.name?.en || pkg.name?.mr);
+              const secondaryName = adminLang === 'mr' ? pkg.name?.en : pkg.name?.mr;
 
               return (
                 <tr key={pkg.id}>
@@ -92,8 +99,8 @@ export default function PackageTable({
                           style={{ fontSize: '0.65rem', lineHeight: 1 }}
                           onClick={() => onReorder(pkg.id, 'up')}
                           disabled={index === 0}
-                          title="Move Up"
-                          aria-label={`Move ${pkg.name?.en} up`}
+                          title={adminLang === 'mr' ? 'वर हलवा' : 'Move Up'}
+                          aria-label={`Move ${primaryName} up`}
                         >
                           <i className="bi bi-chevron-up"></i>
                         </button>
@@ -103,8 +110,8 @@ export default function PackageTable({
                           style={{ fontSize: '0.65rem', lineHeight: 1 }}
                           onClick={() => onReorder(pkg.id, 'down')}
                           disabled={index === packages.length - 1}
-                          title="Move Down"
-                          aria-label={`Move ${pkg.name?.en} down`}
+                          title={adminLang === 'mr' ? 'खाली हलवा' : 'Move Down'}
+                          aria-label={`Move ${primaryName} down`}
                         >
                           <i className="bi bi-chevron-down"></i>
                         </button>
@@ -117,7 +124,7 @@ export default function PackageTable({
                     {pkg.image?.url ? (
                       <img
                         src={pkg.image.url}
-                        alt={pkg.image?.alt?.en || pkg.name?.en}
+                        alt={pkg.image?.alt?.[adminLang] || pkg.image?.alt?.en || primaryName}
                         className="rounded-3 object-fit-cover shadow-sm"
                         style={{ width: '44px', height: '44px' }}
                       />
@@ -134,22 +141,28 @@ export default function PackageTable({
                   {/* Package Name */}
                   <td>
                     <div className="fw-bold text-dark d-flex align-items-center gap-1">
-                      <span>{pkg.name?.en || 'Untitled Package'}</span>
-                      {pkg.featured && (
+                      <span>{primaryName || 'Untitled Package'}</span>
+                      {(pkg.featured || pkg.isFeatured) && (
                         <span className="badge bg-danger-subtle text-danger" style={{ fontSize: '0.65rem' }}>
-                          Featured
+                          {adminLang === 'mr' ? 'विशेष' : 'Featured'}
                         </span>
                       )}
                     </div>
                     <div className="text-muted small" style={{ fontSize: '0.8rem' }}>
-                      {pkg.name?.mr || <span className="text-warning fst-italic">मराठी नाव बाकी</span>}
+                      {secondaryName || (
+                        <span className="text-warning fst-italic">
+                          {adminLang === 'mr' ? 'English name pending' : 'मराठी नाव बाकी'}
+                        </span>
+                      )}
                     </div>
                   </td>
 
                   {/* Guest Capacity */}
                   <td>
                     <span className="small text-dark fw-medium">
-                      {pkg.guestCount?.fixed ? `${pkg.guestCount.fixed} Guests` : `${pkg.guestCount?.min || 50} - ${pkg.guestCount?.max || 1000}`}
+                      {pkg.guestCount?.fixed
+                        ? `${pkg.guestCount.fixed} ${adminLang === 'mr' ? 'पाहुणे' : 'Guests'}`
+                        : `${pkg.guestCount?.min || pkg.minimumGuests || 50} - ${pkg.guestCount?.max || 1000}`}
                     </span>
                   </td>
 
@@ -166,12 +179,12 @@ export default function PackageTable({
                     <div className="d-flex flex-column gap-1">
                       {isWithMaterial && (
                         <span className="badge bg-primary-subtle text-primary border border-primary-subtle" style={{ fontSize: '0.7rem' }}>
-                          With Material
+                          {t.filterWithMaterial || 'With Material'}
                         </span>
                       )}
                       {isWithoutMaterial && (
                         <span className="badge bg-secondary-subtle text-secondary border" style={{ fontSize: '0.7rem' }}>
-                          Without Material
+                          {t.filterWithoutMaterial || 'Without Material'}
                         </span>
                       )}
                     </div>
@@ -185,14 +198,14 @@ export default function PackageTable({
 
                   {/* Actions */}
                   <td className="text-end pe-4">
-                    <div className="btn-group btn-group-sm" role="group" aria-label="Package actions">
+                    <div className="btn-group btn-group-sm" role="group" aria-label={t.colActions || 'Package actions'}>
                       {/* Preview */}
                       <button
                         type="button"
                         className="btn btn-outline-dark"
                         onClick={() => onPreview(pkg)}
-                        title="Preview Public Package"
-                        aria-label={`Preview ${pkg.name?.en}`}
+                        title={t.actionPreview || 'Preview Package'}
+                        aria-label={`${t.actionPreview || 'Preview'} ${primaryName}`}
                       >
                         <i className="bi bi-eye-fill"></i>
                       </button>
@@ -202,8 +215,8 @@ export default function PackageTable({
                         type="button"
                         className="btn btn-outline-dark"
                         onClick={() => onEdit(pkg)}
-                        title="Edit Package"
-                        aria-label={`Edit ${pkg.name?.en}`}
+                        title={t.actionEdit || 'Edit Package'}
+                        aria-label={`${t.actionEdit || 'Edit'} ${primaryName}`}
                       >
                         <i className="bi bi-pencil-fill"></i>
                       </button>
@@ -214,45 +227,33 @@ export default function PackageTable({
                           type="button"
                           className="btn btn-outline-warning"
                           onClick={() => onUnpublish(pkg)}
-                          title="Unpublish Package"
-                          aria-label={`Unpublish ${pkg.name?.en}`}
+                          title={t.actionUnpublish || 'Unpublish Package'}
+                          aria-label={`${t.actionUnpublish || 'Unpublish'} ${primaryName}`}
                         >
                           <i className="bi bi-eye-slash-fill"></i>
-                        </button>
-                      ) : pkg.status !== 'archived' ? (
-                        <button
-                          type="button"
-                          className="btn btn-outline-success"
-                          onClick={() => onPublish(pkg)}
-                          title="Publish Package"
-                          aria-label={`Publish ${pkg.name?.en}`}
-                        >
-                          <i className="bi bi-check-circle-fill"></i>
-                        </button>
-                      ) : null}
-
-                      {/* Archive / Restore */}
-                      {pkg.status === 'archived' ? (
-                        <button
-                          type="button"
-                          className="btn btn-outline-success"
-                          onClick={() => onRestore(pkg)}
-                          title="Restore Package"
-                          aria-label={`Restore ${pkg.name?.en}`}
-                        >
-                          <i className="bi bi-arrow-counterclockwise"></i>
                         </button>
                       ) : (
                         <button
                           type="button"
-                          className="btn btn-outline-danger"
-                          onClick={() => onArchive(pkg)}
-                          title="Archive Package"
-                          aria-label={`Archive ${pkg.name?.en}`}
+                          className="btn btn-outline-success"
+                          onClick={() => onPublish(pkg)}
+                          title={t.actionPublish || 'Publish Package'}
+                          aria-label={`${t.actionPublish || 'Publish'} ${primaryName}`}
                         >
-                          <i className="bi bi-archive-fill"></i>
+                          <i className="bi bi-check-circle-fill"></i>
                         </button>
                       )}
+
+                      {/* Delete */}
+                      <button
+                        type="button"
+                        className="btn btn-outline-danger"
+                        onClick={() => onDelete(pkg)}
+                        title={t.actionDelete || 'Delete Package'}
+                        aria-label={`${t.actionDelete || 'Delete'} ${primaryName}`}
+                      >
+                        <i className="bi bi-trash-fill"></i>
+                      </button>
                     </div>
                   </td>
                 </tr>

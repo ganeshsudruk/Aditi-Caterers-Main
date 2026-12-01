@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { useAuth } from '../../../context/useAuth';
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
 
 export default function ManualBookingModal({ onClose, onCreated }) {
   const { admin } = useAuth();
+  const { at } = useAdminLanguage();
+  const t = at?.bookings?.createModal || {};
 
   const [formData, setFormData] = useState({
     customerName: '',
@@ -42,27 +45,27 @@ export default function ManualBookingModal({ onClose, onCreated }) {
   const validate = () => {
     const errs = {};
     if (!formData.customerName.trim()) {
-      errs.customerName = 'Customer name is required.';
+      errs.customerName = t.errName || 'Customer name is required.';
     }
 
     const cleanMobile = formData.mobile.replace(/\D/g, '');
     if (!formData.mobile.trim()) {
-      errs.mobile = 'Mobile number is required.';
+      errs.mobile = t.errMobileRequired || 'Mobile number is required.';
     } else if (cleanMobile.length !== 10) {
-      errs.mobile = 'Please enter a valid 10-digit mobile number.';
+      errs.mobile = t.errMobileInvalid || 'Please enter a valid 10-digit mobile number.';
     }
 
     if (!formData.dateNotDecided && !formData.eventDate) {
-      errs.eventDate = 'Please select an event date or check "Date not decided".';
+      errs.eventDate = t.errDate || 'Please select an event date or check "Date not decided".';
     }
 
     const guests = parseInt(formData.guestCount, 10);
     if (!formData.guestCount || isNaN(guests) || guests <= 0) {
-      errs.guestCount = 'Guest count must be at least 1.';
+      errs.guestCount = t.errGuests || 'Guest count must be at least 1.';
     }
 
     if (!formData.city.trim()) {
-      errs.city = 'City or location is required.';
+      errs.city = t.errCity || 'City or location is required.';
     }
 
     return errs;
@@ -103,10 +106,10 @@ export default function ManualBookingModal({ onClose, onCreated }) {
             <div className="modal-header border-bottom px-4 pt-4 pb-3">
               <div>
                 <span className="badge bg-danger-subtle text-danger border border-danger-subtle mb-1">
-                  Phone / Walk-in Booking
+                  {t.badge || 'Phone / Walk-in Booking'}
                 </span>
                 <h3 className="modal-title h5 fw-bold text-dark mb-0" id="manual-booking-title">
-                  Create Manual Catering Booking
+                  {t.title || 'Create Manual Catering Booking'}
                 </h3>
               </div>
               <button
@@ -124,7 +127,7 @@ export default function ManualBookingModal({ onClose, onCreated }) {
                   {/* Customer Name */}
                   <div className="col-md-6">
                     <label htmlFor="mb-name" className="form-label small fw-semibold">
-                      Customer Name <span className="text-danger">*</span>
+                      {t.customerName || 'Customer Name'} <span className="text-danger">*</span>
                     </label>
                     <input
                       id="mb-name"
@@ -143,7 +146,7 @@ export default function ManualBookingModal({ onClose, onCreated }) {
                   {/* Customer Mobile */}
                   <div className="col-md-6">
                     <label htmlFor="mb-mobile" className="form-label small fw-semibold">
-                      Mobile Number <span className="text-danger">*</span>
+                      {t.mobile || 'Mobile Number'} <span className="text-danger">*</span>
                     </label>
                     <input
                       id="mb-mobile"
@@ -163,7 +166,7 @@ export default function ManualBookingModal({ onClose, onCreated }) {
                   {/* Customer Email */}
                   <div className="col-md-6">
                     <label htmlFor="mb-email" className="form-label small fw-semibold">
-                      Email Address (Optional)
+                      {t.email || 'Email Address (Optional)'}
                     </label>
                     <input
                       id="mb-email"
@@ -179,7 +182,7 @@ export default function ManualBookingModal({ onClose, onCreated }) {
                   {/* Event Type */}
                   <div className="col-md-6">
                     <label htmlFor="mb-eventType" className="form-label small fw-semibold">
-                      Event Type <span className="text-danger">*</span>
+                      {t.eventType || 'Event Type'} <span className="text-danger">*</span>
                     </label>
                     <select
                       id="mb-eventType"
@@ -188,20 +191,20 @@ export default function ManualBookingModal({ onClose, onCreated }) {
                       value={formData.eventType}
                       onChange={handleChange}
                     >
-                      <option value="wedding">Wedding</option>
-                      <option value="engagement">Engagement</option>
-                      <option value="birthday">Birthday Party</option>
-                      <option value="reception">Reception</option>
-                      <option value="corporate">Corporate Function</option>
-                      <option value="religious">Religious Ceremony / Pooja</option>
-                      <option value="other">Other Event</option>
+                      <option value="wedding">{t.wedding || 'Wedding'}</option>
+                      <option value="engagement">{t.engagement || 'Engagement'}</option>
+                      <option value="birthday">{t.birthday || 'Birthday Party'}</option>
+                      <option value="reception">{t.reception || 'Reception'}</option>
+                      <option value="corporate">{t.corporate || 'Corporate Function'}</option>
+                      <option value="religious">{t.religious || 'Religious Ceremony / Pooja'}</option>
+                      <option value="other">{t.other || 'Other Event'}</option>
                     </select>
                   </div>
 
                   {/* Event Date & Date Undecided */}
                   <div className="col-md-6">
                     <label htmlFor="mb-date" className="form-label small fw-semibold">
-                      Event Date {!formData.dateNotDecided && <span className="text-danger">*</span>}
+                      {t.eventDate || 'Event Date'} {!formData.dateNotDecided && <span className="text-danger">*</span>}
                     </label>
                     <input
                       id="mb-date"
@@ -225,7 +228,7 @@ export default function ManualBookingModal({ onClose, onCreated }) {
                         onChange={handleChange}
                       />
                       <label htmlFor="mb-undecided" className="form-check-label small text-muted">
-                        Date not decided yet
+                        {t.dateNotDecided || 'Date not decided yet'}
                       </label>
                     </div>
                   </div>
@@ -233,7 +236,7 @@ export default function ManualBookingModal({ onClose, onCreated }) {
                   {/* Guest Count */}
                   <div className="col-md-6">
                     <label htmlFor="mb-guests" className="form-label small fw-semibold">
-                      Estimated Guests <span className="text-danger">*</span>
+                      {t.guestCount || 'Estimated Guests'} <span className="text-danger">*</span>
                     </label>
                     <input
                       id="mb-guests"
@@ -252,7 +255,7 @@ export default function ManualBookingModal({ onClose, onCreated }) {
                   {/* Catering Type */}
                   <div className="col-md-6">
                     <label htmlFor="mb-catering" className="form-label small fw-semibold">
-                      Catering Service Type <span className="text-danger">*</span>
+                      {t.cateringType || 'Catering Service Type'} <span className="text-danger">*</span>
                     </label>
                     <select
                       id="mb-catering"
@@ -261,15 +264,15 @@ export default function ManualBookingModal({ onClose, onCreated }) {
                       value={formData.cateringType}
                       onChange={handleChange}
                     >
-                      <option value="with-material">With Material (साहित्यासह)</option>
-                      <option value="without-material">Without Material (साहित्याशिवाय)</option>
+                      <option value="with-material">{t.withMaterial || 'With Material (साहित्यासह)'}</option>
+                      <option value="without-material">{t.withoutMaterial || 'Without Material (साहित्याशिवाय)'}</option>
                     </select>
                   </div>
 
                   {/* City */}
                   <div className="col-md-6">
                     <label htmlFor="mb-city" className="form-label small fw-semibold">
-                      City / Event Location <span className="text-danger">*</span>
+                      {t.city || 'City / Event Location'} <span className="text-danger">*</span>
                     </label>
                     <input
                       id="mb-city"
@@ -288,7 +291,7 @@ export default function ManualBookingModal({ onClose, onCreated }) {
                   {/* Venue Address */}
                   <div className="col-12">
                     <label htmlFor="mb-venue" className="form-label small fw-semibold">
-                      Venue Address / Hall Name (Optional)
+                      {t.venue || 'Venue Address / Hall Name (Optional)'}
                     </label>
                     <input
                       id="mb-venue"
@@ -304,7 +307,7 @@ export default function ManualBookingModal({ onClose, onCreated }) {
                   {/* Initial Internal Note */}
                   <div className="col-12">
                     <label htmlFor="mb-note" className="form-label small fw-semibold">
-                      Initial Admin Notes / Special Requirements
+                      {t.initialNote || 'Initial Admin Notes / Special Requirements'}
                     </label>
                     <textarea
                       id="mb-note"
@@ -327,7 +330,7 @@ export default function ManualBookingModal({ onClose, onCreated }) {
                   onClick={onClose}
                   disabled={submitting}
                 >
-                  Cancel
+                  {t.cancelBtn || 'Cancel'}
                 </button>
                 <button
                   type="submit"
@@ -335,7 +338,7 @@ export default function ManualBookingModal({ onClose, onCreated }) {
                   className="btn btn-sm"
                   style={{ backgroundColor: '#641e2b', color: '#fff' }}
                 >
-                  {submitting ? 'Creating...' : 'Create Booking'}
+                  {submitting ? (t.creating || 'Creating...') : (t.createBtn || 'Create Booking')}
                 </button>
               </div>
             </form>

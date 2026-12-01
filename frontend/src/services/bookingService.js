@@ -65,43 +65,62 @@ export const mealTypesList = [
 ];
 
 /**
- * Submit booking enquiry to backend or fallback storage
+ * Submit booking enquiry to backend
  */
 export async function submitBookingEnquiry(enquiryData) {
-  try {
-    const res = await api.post('/enquiries', enquiryData);
-    if (res?.data?.success && res.data.data) {
-      return res.data;
-    }
-  } catch {
-    // If backend endpoint is unavailable or fails, fallback to local persistence
+  const res = await api.post('/enquiries', enquiryData);
+  if (res?.data?.success && res.data.data) {
+    const backendBooking = res.data.data;
+    const refNumber =
+      backendBooking.enquiryNumber ||
+      backendBooking.bookingNumber ||
+      backendBooking.referenceId ||
+      backendBooking.id;
+
+    const confirmedData = {
+      ...enquiryData,
+      ...backendBooking,
+      enquiryNumber: refNumber,
+      bookingNumber: refNumber,
+      referenceId: refNumber,
+      customerName:
+        backendBooking.customerName ||
+        backendBooking.customerSnapshot?.name ||
+        backendBooking.customerSnapshot?.fullName ||
+        backendBooking.customer?.name ||
+        enquiryData.customerName,
+      mobile:
+        backendBooking.mobile ||
+        backendBooking.customerSnapshot?.phone ||
+        backendBooking.customerSnapshot?.phoneNumber ||
+        enquiryData.mobile,
+      eventType:
+        backendBooking.eventType ||
+        backendBooking.eventDetails?.eventType ||
+        enquiryData.eventType,
+      eventDate:
+        backendBooking.eventDate ||
+        backendBooking.eventDetails?.eventDate ||
+        enquiryData.eventDate,
+      guestCount:
+        backendBooking.guestCount !== undefined
+          ? backendBooking.guestCount
+          : backendBooking.eventDetails?.guestCount !== undefined
+          ? backendBooking.eventDetails.guestCount
+          : enquiryData.guestCount,
+      cateringType:
+        backendBooking.cateringType ||
+        backendBooking.serviceType ||
+        enquiryData.cateringType,
+    };
+
+    return {
+      ...res.data,
+      data: confirmedData,
+    };
   }
 
-  // Generate unique enquiry reference: AC-ENQ-YYYY-XXXX
-  const year = new Date().getFullYear();
-  const randomNum = Math.floor(1000 + Math.random() * 9000);
-  const enquiryNumber = `AC-ENQ-${year}-${randomNum}`;
-
-  const savedRecord = {
-    ...enquiryData,
-    enquiryNumber,
-    submittedAt: new Date().toISOString(),
-    status: 'new',
-  };
-
-  try {
-    const existing = JSON.parse(localStorage.getItem('aditi_enquiries') || '[]');
-    existing.unshift(savedRecord);
-    localStorage.setItem('aditi_enquiries', JSON.stringify(existing));
-  } catch {
-    // LocalStorage quota or error
-  }
-
-  return {
-    success: true,
-    message: 'Enquiry submitted successfully.',
-    data: savedRecord,
-  };
+  throw new Error(res?.data?.message || 'Failed to submit enquiry to server');
 }
 
 export default {

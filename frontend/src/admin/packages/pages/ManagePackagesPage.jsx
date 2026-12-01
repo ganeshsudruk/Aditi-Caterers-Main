@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
 import {
   fetchAdminPackages,
   createPackage,
   updatePackage,
   updatePackageStatus,
+  deletePackagePermanently,
   reorderPackage,
 } from '../../../services/packageAdminService';
 import PackageTable from '../components/PackageTable';
@@ -22,11 +24,14 @@ const DEFAULT_FILTERS = {
 };
 
 export default function ManagePackagesPage() {
+  const { at, adminLang } = useAdminLanguage();
+  const t = at?.packageAdmin || {};
+
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [data, setData] = useState({
     items: [],
     pagination: { total: 0, page: 1, limit: 10, totalPages: 1 },
-    counts: { total: 0, published: 0, draft: 0, unpublished: 0, archived: 0 },
+    counts: { total: 0, published: 0, draft: 0, unpublished: 0 },
   });
   const [loading, setLoading] = useState(true);
 
@@ -39,12 +44,13 @@ export default function ManagePackagesPage() {
     actionType: 'publish',
   });
   const [submittingAction, setSubmittingAction] = useState(false);
+  const [feedback, setFeedback] = useState(null);
 
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
-    document.title = 'Package Management | Aditi Caterers Admin';
-  }, []);
+    document.title = `${t.title || 'Package Management'} | Aditi Caterers Admin`;
+  }, [t.title]);
 
   useEffect(() => {
     let isMounted = true;
@@ -81,12 +87,26 @@ export default function ManagePackagesPage() {
   };
 
   const handleSavePackage = async (payload, editId) => {
-    if (editId) {
-      await updatePackage(editId, payload);
-    } else {
-      await createPackage(payload);
+    try {
+      if (editId) {
+        await updatePackage(editId, payload);
+        setFeedback({
+          type: 'success',
+          message: t.pkgUpdatedSuccess || 'Package updated successfully in MongoDB.',
+        });
+      } else {
+        await createPackage(payload);
+        setFeedback({
+          type: 'success',
+          message: t.pkgSavedSuccess || 'Package saved successfully to MongoDB.',
+        });
+      }
+      setRefreshTrigger((prev) => prev + 1);
+    } catch (err) {
+      const msg = err?.response?.data?.message || err.message || (t.errSavePkg || 'Failed to save package.');
+      setFeedback({ type: 'danger', message: msg });
+      throw err;
     }
-    setRefreshTrigger((prev) => prev + 1);
   };
 
   const handleOpenEdit = (pkg) => {
@@ -106,15 +126,65 @@ export default function ManagePackagesPage() {
     setSubmittingAction(true);
     try {
       const { pkg, actionType } = actionModal;
-      let targetStatus = 'draft';
-      if (actionType === 'publish') targetStatus = 'published';
-      else if (actionType === 'unpublish') targetStatus = 'unpublished';
-      else if (actionType === 'archive') targetStatus = 'archived';
-      else if (actionType === 'restore') targetStatus = 'draft';
+      const pkgName = (adminLang === 'mr' ? pkg.name?.mr : pkg.name?.en) || pkg.name?.en || '';
 
-      await updatePackageStatus(pkg.id, targetStatus);
+      if (actionType === 'delete') {
+        await deletePackagePermanently(pkg.id);
+        setActionModal({ isOpen: false, pkg: null, actionType: 'publish' });
+
+        // Remove deleted package from list and update counts immediately
+        const remainingItems = data.items.filter((p) => p.id !== pkg.id);
+        setData((prev) => {
+          const prevStatus = pkg.status;
+          const nextCounts = { ...(prev.counts || {}) };
+          if (typeof nextCounts.total === 'number') {
+            nextCounts.total = Math.max(0, nextCounts.total - 1);
+          }
+          if (prevStatus && typeof nextCounts[prevStatus] === 'number') {
+            nextCounts[prevStatus] = Math.max(0, nextCounts[prevStatus] - 1);
+          }
+          return {
+            ...prev,
+            items: prev.items.filter((p) => p.id !== pkg.id),
+            counts: nextCounts,
+            pagination: {
+              ...prev.pagination,
+              total: Math.max(0, (prev.pagination?.total || 1) - 1),
+            },
+          };
+        });
+
+        if (remainingItems.length === 0 && filters.page > 1) {
+          setFilters((prev) => ({ ...prev, page: prev.page - 1 }));
+        }
+
+        const successMsg = t.pkgDeletedSuccess
+          ? t.pkgDeletedSuccess.replace('{name}', pkgName)
+          : `Package "${pkgName}" deleted permanently from MongoDB.`;
+        setFeedback({ type: 'success', message: successMsg });
+        setRefreshTrigger((prev) => prev + 1);
+      } else {
+        let targetStatus = 'draft';
+        if (actionType === 'publish') targetStatus = 'published';
+        else if (actionType === 'unpublish') targetStatus = 'unpublished';
+
+        await updatePackageStatus(pkg.id, targetStatus);
+        setActionModal({ isOpen: false, pkg: null, actionType: 'publish' });
+        const successMsg = t.pkgStatusUpdated
+          ? t.pkgStatusUpdated.replace('{name}', pkgName).replace('{status}', targetStatus)
+          : `Package "${pkgName}" status updated to ${targetStatus}.`;
+        setFeedback({ type: 'success', message: successMsg });
+        setRefreshTrigger((prev) => prev + 1);
+      }
+    } catch (err) {
+      const fallbackErr =
+        actionModal.actionType === 'delete'
+          ? (t.errDeletePkg || 'Failed to delete package.')
+          : (t.errUpdateStatus || 'Failed to update package status.');
+      const detailMsg = err?.response?.data?.errors?.[0]?.message;
+      const msg = detailMsg || err?.userMessage || err?.response?.data?.message || err.message || fallbackErr;
+      setFeedback({ type: 'danger', message: msg });
       setActionModal({ isOpen: false, pkg: null, actionType: 'publish' });
-      setRefreshTrigger((prev) => prev + 1);
     } finally {
       setSubmittingAction(false);
     }
@@ -129,15 +199,31 @@ export default function ManagePackagesPage() {
 
   return (
     <div>
+      {feedback && (
+        <div
+          className={`alert alert-${feedback.type} alert-dismissible fade show d-flex align-items-center mb-3`}
+          role="alert"
+        >
+          <i className={`bi ${feedback.type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'} me-2`} />
+          <div>{feedback.message}</div>
+          <button
+            type="button"
+            className="btn-close"
+            onClick={() => setFeedback(null)}
+            aria-label={t.closeBtn || 'Close'}
+          />
+        </div>
+      )}
+
       {/* Page Header */}
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
         <div>
           <h1 className="h3 fw-bold text-dark mb-1">
             <i className="bi bi-box-seam-fill me-2" style={{ color: '#641e2b' }}></i>
-            Package Management
+            {t.title || 'Package Management'}
           </h1>
           <p className="text-muted small mb-0">
-            Configure catering packages, guest capacities, pricing, inclusions, and menu choices.
+            {t.description || 'Configure catering packages, guest capacities, pricing, inclusions, and menu choices.'}
           </p>
         </div>
 
@@ -149,7 +235,7 @@ export default function ManagePackagesPage() {
             onClick={() => setPkgModal({ isOpen: true, data: null })}
           >
             <i className="bi bi-plus-circle-fill"></i>
-            <span>Add Package</span>
+            <span>{t.addPackageBtn || 'Add Package'}</span>
           </button>
         </div>
       </div>
@@ -157,7 +243,7 @@ export default function ManagePackagesPage() {
       {/* Filters and Search */}
       <PackageFilters
         filters={filters}
-        counts={data.counts || { total: 0, published: 0, draft: 0, unpublished: 0, archived: 0 }}
+        counts={data.counts || { total: 0, published: 0, draft: 0, unpublished: 0 }}
         onFilterChange={handleFilterChange}
         onReset={handleResetFilters}
       />
@@ -168,7 +254,7 @@ export default function ManagePackagesPage() {
           <div className="spinner-border text-maroon mx-auto mb-3" style={{ color: '#641e2b' }} role="status">
             <span className="visually-hidden">Loading...</span>
           </div>
-          <p className="text-muted mb-0">Loading catering packages...</p>
+          <p className="text-muted mb-0">{adminLang === 'mr' ? 'कॅटरिंग पॅकेजेस लोड होत आहेत...' : 'Loading catering packages...'}</p>
         </div>
       ) : data.items.length === 0 ? (
         /* Empty / No Results State */
@@ -181,18 +267,18 @@ export default function ManagePackagesPage() {
           </div>
           <h3 className="h5 fw-bold text-dark mb-2">
             {filters.search || filters.statusFilter !== 'all' || filters.serviceTypeFilter !== 'all'
-              ? 'No matching packages found'
-              : 'No catering packages yet'}
+              ? (t.noSearchResultsTitle || 'No matching packages found')
+              : (t.noPackagesTitle || 'No catering packages yet')}
           </h3>
           <p className="text-muted small mb-3">
             {filters.search || filters.statusFilter !== 'all' || filters.serviceTypeFilter !== 'all'
-              ? 'Try modifying your search query or filter options.'
-              : 'Create your first catering package to display options on the website.'}
+              ? (t.noSearchResultsDesc || 'Try modifying your search query or filter options.')
+              : (t.noPackagesDesc || 'Create your first catering package to display options on the website.')}
           </p>
           {(filters.search || filters.statusFilter !== 'all' || filters.serviceTypeFilter !== 'all') && (
             <div>
               <button type="button" className="btn btn-outline-secondary btn-sm" onClick={handleResetFilters}>
-                <i className="bi bi-arrow-counterclockwise me-1"></i> Reset Filters
+                <i className="bi bi-arrow-counterclockwise me-1"></i> {t.resetFilters || 'Reset Filters'}
               </button>
             </div>
           )}
@@ -206,8 +292,7 @@ export default function ManagePackagesPage() {
             onPreview={handleOpenPreview}
             onPublish={(p) => handleOpenAction(p, 'publish')}
             onUnpublish={(p) => handleOpenAction(p, 'unpublish')}
-            onArchive={(p) => handleOpenAction(p, 'archive')}
-            onRestore={(p) => handleOpenAction(p, 'restore')}
+            onDelete={(p) => handleOpenAction(p, 'delete')}
             onReorder={handleReorder}
           />
 
@@ -215,7 +300,9 @@ export default function ManagePackagesPage() {
           {pagination.totalPages > 1 && (
             <div className="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 mt-3">
               <span className="small text-muted">
-                Showing page <strong>{pagination.page}</strong> of <strong>{pagination.totalPages}</strong> ({pagination.total} packages)
+                {adminLang === 'mr'
+                  ? `पृष्ठ ${pagination.page} पैकी ${pagination.totalPages} (${pagination.total} पॅकेजेस)`
+                  : `Showing page ${pagination.page} of ${pagination.totalPages} (${pagination.total} packages)`}
               </span>
 
               <nav aria-label="Package pagination">
@@ -282,7 +369,7 @@ export default function ManagePackagesPage() {
         onClose={() => setPreviewModal({ isOpen: false, pkg: null })}
       />
 
-      {/* Action Modal (Publish / Unpublish / Archive / Restore) */}
+      {/* Action Modal (Publish / Unpublish / Delete) */}
       <PackageActionModal
         isOpen={actionModal.isOpen}
         pkg={actionModal.pkg}

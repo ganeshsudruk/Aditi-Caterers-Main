@@ -7,7 +7,7 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "seed": "node src/config/seed.js",
-    "test": "node tests/unit/databaseModels.test.js && node tests/unit/auth.test.js && node tests/unit/booking.test.js && node tests/unit/menu.test.js"
+    "test": "node tests/unit/databaseModels.test.js && node tests/unit/auth.test.js && node tests/unit/booking.test.js && node tests/unit/menu.test.js && node tests/unit/services.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

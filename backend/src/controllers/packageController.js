@@ -1,214 +1,174 @@
-const Package = require('../models/Package');
+const asyncHandler = require('../utils/asyncHandler');
+const ApiError = require('../utils/ApiError');
+const packageService = require('../services/packageService');
+const packageImageService = require('../services/packageImageService');
 
 /**
- * GET /api/admin/packages
+ * GET /api/v1/admin/packages
  */
-exports.getAdminPackages = async (req, res, next) => {
-  try {
-    const {
-      search = '',
-      statusFilter = 'all',
-      serviceTypeFilter = 'all',
-      sortBy = 'order_asc',
-      page = 1,
-      limit = 10,
-    } = req.query;
+const getAdminPackages = asyncHandler(async (req, res) => {
+  const result = await packageService.getAdminPackages(req.query);
 
-    const query = {};
-
-    if (statusFilter !== 'all') query.status = statusFilter;
-    if (serviceTypeFilter !== 'all') query.serviceTypes = serviceTypeFilter;
-
-    if (search && search.trim()) {
-      const q = new RegExp(search.trim(), 'i');
-      query.$or = [{ 'name.en': q }, { 'name.mr': q }, { slug: q }];
-    }
-
-    let sortQuery = { displayOrder: 1 };
-    if (sortBy === 'name_asc') sortQuery = { 'name.en': 1 };
-    else if (sortBy === 'price_desc') sortQuery = { 'price.amount': -1 };
-    else if (sortBy === 'price_asc') sortQuery = { 'price.amount': 1 };
-    else if (sortBy === 'created_desc') sortQuery = { createdAt: -1 };
-
-    const pageNum = parseInt(page, 10) || 1;
-    const limitNum = parseInt(limit, 10) || 10;
-    const skip = (pageNum - 1) * limitNum;
-
-    const [packages, total] = await Promise.all([
-      Package.find(query).sort(sortQuery).skip(skip).limit(limitNum).lean(),
-      Package.countDocuments(query),
-    ]);
-
-    const [published, draft, unpublished, archived] = await Promise.all([
-      Package.countDocuments({ status: 'published' }),
-      Package.countDocuments({ status: 'draft' }),
-      Package.countDocuments({ status: 'unpublished' }),
-      Package.countDocuments({ status: 'archived' }),
-    ]);
-
-    res.status(200).json({
-      success: true,
-      data: {
-        items: packages,
-        pagination: {
-          total,
-          page: pageNum,
-          limit: limitNum,
-          totalPages: Math.ceil(total / limitNum) || 1,
-        },
-        counts: {
-          total: published + draft + unpublished + archived,
-          published,
-          draft,
-          unpublished,
-          archived,
-        },
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+  res.status(200).json({
+    success: true,
+    message: 'Packages fetched successfully',
+    data: {
+      items: result.items,
+      pagination: result.pagination,
+      counts: result.counts,
+    },
+  });
+});
 
 /**
- * GET /api/admin/packages/:id
+ * GET /api/v1/admin/packages/:id
  */
-exports.getPackageById = async (req, res, next) => {
-  try {
-    const pkg = await Package.findById(req.params.id);
-    if (!pkg) return res.status(404).json({ success: false, message: 'Package not found.' });
-    res.status(200).json({ success: true, data: pkg });
-  } catch (error) {
-    next(error);
-  }
-};
+const getPackageById = asyncHandler(async (req, res) => {
+  const pkg = await packageService.getAdminPackageById(req.params.id);
+
+  res.status(200).json({
+    success: true,
+    message: 'Package retrieved successfully',
+    data: pkg,
+  });
+});
 
 /**
- * POST /api/admin/packages
+ * POST /api/v1/admin/packages
  */
-exports.createPackage = async (req, res, next) => {
-  try {
-    const {
-      name,
-      slug,
-      shortDescription,
-      description,
-      guestCount,
-      price,
-      serviceTypes,
-      eventTypes,
-      menuSelections,
-      inclusions,
-      exclusions,
-      notes,
-      image,
-      displayOrder,
-      featured,
-      status,
-    } = req.body;
+const createPackage = asyncHandler(async (req, res) => {
+  const pkg = await packageService.createPackage(req.body, req.user);
 
-    if (!name?.en || !name.en.trim()) {
-      return res.status(400).json({ success: false, message: 'English package name is required.' });
-    }
-
-    if (status === 'published' && (!name?.mr || !name.mr.trim())) {
-      return res.status(400).json({ success: false, message: 'Marathi package name is required before publishing.' });
-    }
-
-    const newPackage = new Package({
-      name,
-      slug: slug || name.en.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
-      shortDescription,
-      description,
-      guestCount,
-      price,
-      serviceTypes,
-      eventTypes,
-      menuSelections,
-      inclusions,
-      exclusions,
-      notes,
-      image,
-      displayOrder: parseInt(displayOrder, 10) || 1,
-      featured: !!featured,
-      status: status || 'draft',
-      createdBy: req.admin?._id,
-    });
-
-    await newPackage.save();
-
-    res.status(201).json({
-      success: true,
-      message: 'Package created successfully.',
-      data: newPackage,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+  res.status(201).json({
+    success: true,
+    message: 'Package created successfully in draft status',
+    data: pkg,
+  });
+});
 
 /**
- * PUT / PATCH /api/admin/packages/:id
+ * PUT / PATCH /api/v1/admin/packages/:id
  */
-exports.updatePackage = async (req, res, next) => {
-  try {
-    const pkg = await Package.findById(req.params.id);
-    if (!pkg) return res.status(404).json({ success: false, message: 'Package not found.' });
+const updatePackage = asyncHandler(async (req, res) => {
+  const pkg = await packageService.updatePackage(req.params.id, req.body, req.user);
 
-    Object.assign(pkg, req.body);
-    pkg.updatedBy = req.admin?._id;
-    await pkg.save();
-
-    res.status(200).json({
-      success: true,
-      message: 'Package updated successfully.',
-      data: pkg,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+  res.status(200).json({
+    success: true,
+    message: 'Package updated successfully',
+    data: pkg,
+  });
+});
 
 /**
- * PATCH /api/admin/packages/:id/status
+ * PATCH /api/v1/admin/packages/:id/publish
  */
-exports.updatePackageStatus = async (req, res, next) => {
-  try {
-    const { status } = req.body;
-    const pkg = await Package.findById(req.params.id);
-    if (!pkg) return res.status(404).json({ success: false, message: 'Package not found.' });
+const publishPackage = asyncHandler(async (req, res) => {
+  const pkg = await packageService.publishPackage(req.params.id, req.user);
 
-    if (status === 'published' && (!pkg.name?.mr || !pkg.name.mr.trim())) {
-      return res.status(400).json({ success: false, message: 'Marathi package name is required before publishing.' });
-    }
-
-    pkg.status = status;
-    pkg.updatedBy = req.admin?._id;
-    await pkg.save();
-
-    res.status(200).json({
-      success: true,
-      message: `Package status updated to ${status}.`,
-      data: pkg,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+  res.status(200).json({
+    success: true,
+    message: 'Package published successfully',
+    data: pkg,
+  });
+});
 
 /**
- * PATCH /api/admin/packages/reorder
+ * PATCH /api/v1/admin/packages/:id/unpublish
  */
-exports.reorderPackages = async (req, res, next) => {
-  try {
-    const { orders } = req.body;
-    if (Array.isArray(orders)) {
-      await Promise.all(
-        orders.map((o) => Package.findByIdAndUpdate(o.id, { displayOrder: o.displayOrder }))
-      );
-    }
-    res.status(200).json({ success: true, message: 'Packages reordered successfully.' });
-  } catch (error) {
-    next(error);
+const unpublishPackage = asyncHandler(async (req, res) => {
+  const pkg = await packageService.unpublishPackage(req.params.id, req.user);
+
+  res.status(200).json({
+    success: true,
+    message: 'Package unpublished successfully',
+    data: pkg,
+  });
+});
+
+/**
+ * PATCH /api/v1/admin/packages/:id/status
+ */
+const updatePackageStatus = asyncHandler(async (req, res) => {
+  const { status } = req.body;
+  if (!status) {
+    throw ApiError.badRequest('Status is required');
   }
+
+  const pkg = await packageService.updatePackageStatus(req.params.id, status, req.user);
+
+  res.status(200).json({
+    success: true,
+    message: `Package status updated to ${status}`,
+    data: pkg,
+  });
+});
+
+/**
+ * DELETE /api/v1/admin/packages/:id
+ */
+const archivePackage = asyncHandler(async (req, res) => {
+  const permanent = req.query.permanent === 'true';
+  const result = await packageService.archivePackage(req.params.id, req.user, { permanent });
+
+  res.status(200).json({
+    success: true,
+    message: result.message,
+    data: result.data,
+  });
+});
+
+/**
+ * DELETE /api/v1/admin/packages/:id/permanent
+ */
+const deletePackagePermanently = asyncHandler(async (req, res) => {
+  const result = await packageService.deletePackagePermanently(req.params.id, req.user);
+
+  res.status(200).json({
+    success: true,
+    message: result.message,
+    data: null,
+  });
+});
+
+/**
+ * PATCH /api/v1/admin/packages/reorder
+ */
+const reorderPackages = asyncHandler(async (req, res) => {
+  const result = await packageService.reorderPackages(req.body, req.user);
+
+  res.status(200).json({
+    success: true,
+    message: result.message,
+  });
+});
+
+/**
+ * POST /api/v1/admin/packages/upload-image
+ */
+const uploadPackageImage = asyncHandler(async (req, res) => {
+  const result = await packageImageService.processPackageImageUpload({
+    file: req.file,
+    url: req.body?.url || req.body?.image,
+    publicId: req.body?.publicId,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: 'Package image uploaded successfully',
+    data: result,
+  });
+});
+
+module.exports = {
+  getAdminPackages,
+  getPackageById,
+  createPackage,
+  updatePackage,
+  publishPackage,
+  unpublishPackage,
+  updatePackageStatus,
+  archivePackage,
+  deletePackagePermanently,
+  reorderPackages,
+  uploadPackageImage,
 };

@@ -736,8 +736,9 @@ aditi-caterers/
 │   │   ├── 04-booking-api.md
 │   │   ├── 05-menu-api.md
 │   │   ├── 06-services-api.md
-│   │   ├── 07-gallery-api.md
-│   │   └── 08-other-apis.md
+|   |   |-- 07-packages-api.md
+│   │   ├── 08-gallery-api.md
+│   │   └── 09-other-apis.md
 │   │
 │   ├── 05-integrations/
 │   │   ├── whatsapp-integration.md
@@ -755,3 +756,9 @@ aditi-caterers/
 │       └── database-deployment.md
 │
 └── README.md
+
+Please follow the requirements specified in this file and implement everything accordingly. Make sure to understand the requirements properly before starting the work. Complete the implementation carefully, maintain proper code structure, and ensure everything works as expected. Do not skip any requirements or make unnecessary changes.
+
+
+
+Complete all the pending work related to the Gemini module. Review the existing implementation, identify unfinished tasks, and complete them properly. Ensure all features work correctly, fix any existing issues, and follow the project's requirements. Do not leave any incomplete functionality.

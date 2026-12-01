@@ -1,9 +1,33 @@
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
+import { getAllServices } from '../../services/serviceService';
 
 export default function Footer() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const currentYear = new Date().getFullYear();
+  const [services, setServices] = useState([]);
+
+  useEffect(() => {
+    let isMounted = true;
+    const loadServices = () => {
+      getAllServices()
+        .then((data) => {
+          if (isMounted && Array.isArray(data)) {
+            setServices(data.slice(0, 8));
+          }
+        })
+        .catch(() => {});
+    };
+
+    loadServices();
+    window.addEventListener('services-updated', loadServices);
+
+    return () => {
+      isMounted = false;
+      window.removeEventListener('services-updated', loadServices);
+    };
+  }, []);
 
   // Social links (shown only when approved URLs are available)
   const socialLinks = [];
@@ -66,13 +90,19 @@ export default function Footer() {
           <div className="col-lg-3 col-md-3 col-6">
             <h5 className="ac-footer-heading">{t.footer.servicesTitle}</h5>
             <ul className="ac-footer-links">
-              <li><Link to="/services/wedding">{t.services.wedding}</Link></li>
-              <li><Link to="/services/birthday">{t.services.birthday}</Link></li>
-              <li><Link to="/services/engagement">{t.services.engagement}</Link></li>
-              <li><Link to="/services/reception">{t.services.reception}</Link></li>
-              <li><Link to="/services/corporate">{t.services.corporate}</Link></li>
-              <li><Link to="/services/religious">{t.services.religious}</Link></li>
-              <li><Link to="/services/other">{t.services.other}</Link></li>
+              {services.length > 0 ? (
+                services.map((s) => (
+                  <li key={s.slug}>
+                    <Link to={`/services/${s.slug}`}>
+                      {(language === 'mr' ? s.title?.mr || s.name?.mr : s.title?.en || s.name?.en) || s.title?.en || s.name?.en}
+                    </Link>
+                  </li>
+                ))
+              ) : (
+                <li>
+                  <Link to="/services">{t.nav.services}</Link>
+                </li>
+              )}
             </ul>
           </div>
 

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
-import { getAllServices, defaultServices } from '../../../services/serviceService';
+import { getAllServices } from '../../../services/serviceService';
 
 // Section components
 import ServicesHero from '../components/ServicesHero';
@@ -20,7 +20,7 @@ import '../styles/services.css';
 
 export default function ServicesPage() {
   const { t, language } = useLanguage();
-  const [services, setServices] = useState(defaultServices);
+  const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
 
   // SEO Title & Description
@@ -36,14 +36,14 @@ export default function ServicesPage() {
     }
   }, [language, t.servicesPage]);
 
-  // Load Services Data
+  // Load Services Data directly from MongoDB API
   const loadServices = useCallback(async () => {
     setLoading(true);
     try {
       const data = await getAllServices();
-      setServices(data || defaultServices);
+      setServices(Array.isArray(data) ? data : []);
     } catch {
-      setServices(defaultServices);
+      setServices([]);
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,10 @@
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
 import { defaultGalleryCategories } from '../../../services/galleryService';
 
 export default function GalleryFilters({ filters, counts, onFilterChange, onReset }) {
+  const { at, adminLang } = useAdminLanguage();
+  const t = at?.galleryAdmin || {};
+
   const isFiltered =
     filters.search ||
     filters.statusFilter !== 'all' ||
@@ -20,18 +24,18 @@ export default function GalleryFilters({ filters, counts, onFilterChange, onRese
             <input
               type="text"
               className="form-control bg-light border-start-0"
-              placeholder="Search photos by caption or event type..."
+              placeholder={t.searchPlaceholder || 'Search photos by caption or event type...'}
               value={filters.search}
               onChange={(e) => onFilterChange('search', e.target.value)}
-              aria-label="Search photos"
+              aria-label={t.searchPlaceholder || 'Search photos'}
             />
             {filters.search && (
               <button
                 type="button"
                 className="btn btn-light border"
                 onClick={() => onFilterChange('search', '')}
-                title="Clear search"
-                aria-label="Clear search"
+                title={t.clearSearch || 'Clear search'}
+                aria-label={t.clearSearch || 'Clear search'}
               >
                 <i className="bi bi-x-lg"></i>
               </button>
@@ -45,14 +49,14 @@ export default function GalleryFilters({ filters, counts, onFilterChange, onRese
             className="form-select"
             value={filters.categoryFilter}
             onChange={(e) => onFilterChange('categoryFilter', e.target.value)}
-            aria-label="Filter by category"
+            aria-label={t.categoryLabel || 'Filter by category'}
           >
-            <option value="all">All Categories</option>
+            <option value="all">{t.filterAllCategories || 'All Categories'}</option>
             {defaultGalleryCategories
               .filter((c) => c.id !== 'all')
               .map((cat) => (
                 <option key={cat.id} value={cat.id}>
-                  {cat.name?.en}
+                  {cat.name?.[adminLang] || cat.name?.en}
                 </option>
               ))}
           </select>
@@ -64,13 +68,13 @@ export default function GalleryFilters({ filters, counts, onFilterChange, onRese
             className="form-select"
             value={filters.statusFilter}
             onChange={(e) => onFilterChange('statusFilter', e.target.value)}
-            aria-label="Filter by status"
+            aria-label={t.statusLabel || 'Filter by status'}
           >
-            <option value="all">All Statuses ({counts.total})</option>
-            <option value="published">Published ({counts.published})</option>
-            <option value="draft">Drafts ({counts.draft})</option>
-            <option value="unpublished">Unpublished ({counts.unpublished})</option>
-            <option value="archived">Archived ({counts.archived})</option>
+            <option value="all">{t.filterAllStatuses || 'All Statuses'} ({counts.total || 0})</option>
+            <option value="published">{t.statusPublished || 'Published'} ({counts.published || 0})</option>
+            <option value="draft">{t.statusDraft || 'Drafts'} ({counts.draft || 0})</option>
+            <option value="unpublished">{t.statusUnpublished || 'Unpublished'} ({counts.unpublished || 0})</option>
+            <option value="archived">{t.statusArchived || 'Archived'} ({counts.archived || 0})</option>
           </select>
         </div>
 
@@ -80,11 +84,11 @@ export default function GalleryFilters({ filters, counts, onFilterChange, onRese
             className="form-select"
             value={filters.featuredFilter}
             onChange={(e) => onFilterChange('featuredFilter', e.target.value)}
-            aria-label="Filter by featured"
+            aria-label={t.filterAllFeatured || 'Filter by featured'}
           >
-            <option value="all">All Highlights</option>
-            <option value="featured">Featured Only</option>
-            <option value="not_featured">Regular Only</option>
+            <option value="all">{t.filterAllFeatured || 'All Highlights'}</option>
+            <option value="featured">{t.filterFeatured || 'Featured Only'}</option>
+            <option value="not_featured">{t.filterNotFeatured || 'Regular Only'}</option>
           </select>
         </div>
 
@@ -94,12 +98,12 @@ export default function GalleryFilters({ filters, counts, onFilterChange, onRese
             className="form-select px-2"
             value={filters.sortBy}
             onChange={(e) => onFilterChange('sortBy', e.target.value)}
-            aria-label="Sort photos"
+            aria-label={t.sortLabel || 'Sort photos'}
           >
-            <option value="order_asc">Order</option>
-            <option value="newest">Newest</option>
-            <option value="oldest">Oldest</option>
-            <option value="updated_desc">Updated</option>
+            <option value="order_asc">{t.colOrder || 'Order'}</option>
+            <option value="newest">{t.sortNewest || 'Newest'}</option>
+            <option value="oldest">{t.sortOldest || 'Oldest'}</option>
+            <option value="updated_desc">{t.sortUpdated || 'Updated'}</option>
           </select>
         </div>
 
@@ -110,7 +114,7 @@ export default function GalleryFilters({ filters, counts, onFilterChange, onRese
               type="button"
               className="btn btn-outline-secondary w-100 px-2"
               onClick={onReset}
-              title="Reset all filters"
+              title={t.resetFilters || 'Reset all filters'}
             >
               <i className="bi bi-arrow-counterclockwise"></i>
             </button>

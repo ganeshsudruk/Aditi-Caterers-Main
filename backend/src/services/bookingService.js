@@ -1,5 +1,6 @@
 const Booking = require('../models/Booking');
 const Customer = require('../models/Customer');
+const Package = require('../models/Package');
 const AuditLog = require('../models/AuditLog');
 const ApiError = require('../utils/ApiError');
 const { generateBookingNumber } = require('../utils/bookingNumber');
@@ -122,8 +123,27 @@ const submitPublicBooking = async (submissionData, clientInfo = {}) => {
     const recentDuplicate = await Booking.findOne(duplicateQuery).lean();
     if (recentDuplicate) {
       // Return existing reference to prevent flood / double charging
+      const dupEventDate = recentDuplicate.eventDetails?.eventDate
+        ? recentDuplicate.eventDetails.eventDate.toISOString().split('T')[0]
+        : (eventDate || '');
+
       return {
+        id: recentDuplicate._id,
         bookingNumber: recentDuplicate.bookingNumber || recentDuplicate.bookingReference,
+        enquiryNumber: recentDuplicate.bookingNumber || recentDuplicate.bookingReference,
+        referenceId: recentDuplicate.bookingNumber || recentDuplicate.bookingReference,
+        customerName: recentDuplicate.customerSnapshot?.name || recentDuplicate.customerSnapshot?.fullName || fullName,
+        mobile: recentDuplicate.customerSnapshot?.phone || recentDuplicate.customerSnapshot?.phoneNumber || phoneNumber,
+        email: recentDuplicate.customerSnapshot?.email || email,
+        eventType: recentDuplicate.eventDetails?.eventType || eventType,
+        otherEventType: recentDuplicate.eventDetails?.otherType || otherType,
+        eventDate: dupEventDate,
+        eventTime: recentDuplicate.eventDetails?.eventTime || eventTime,
+        guestCount: recentDuplicate.eventDetails?.guestCount || guestCount,
+        venueAddress: recentDuplicate.eventDetails?.venueAddress || address,
+        city: recentDuplicate.eventDetails?.city || city,
+        cateringType: recentDuplicate.serviceType || serviceType,
+        serviceType: recentDuplicate.serviceType || serviceType,
         status: recentDuplicate.status,
         alreadySubmitted: true,
       };
@@ -131,34 +151,102 @@ const submitPublicBooking = async (submissionData, clientInfo = {}) => {
   }
 
   // 4. Customer Association / Creation
+  // Check whether customer exists by phone, normalizedPhone, email, or exact name
   let matchedCustomer = null;
-  if (cleanPhone) {
-    matchedCustomer = await Customer.findOne({
-      $or: [{ phone: phoneNumber }, { normalizedPhone: cleanPhone }],
-    });
+  const matchConditions = [];
 
-    if (!matchedCustomer) {
-      // Create new customer profile
-      matchedCustomer = await Customer.create({
-        name: fullName.trim(),
-        phone: phoneNumber.trim(),
-        normalizedPhone: cleanPhone,
-        email: email.trim().toLowerCase(),
-        address: address.trim(),
-        preferredLanguage: 'mr',
-        source: 'website',
-      }).catch(() => null);
+  if (cleanPhone) {
+    matchConditions.push({ normalizedPhone: cleanPhone });
+    matchConditions.push({ phone: phoneNumber.trim() });
+    matchConditions.push({ phone: cleanPhone });
+  }
+  if (email && email.trim()) {
+    matchConditions.push({ email: email.trim().toLowerCase() });
+  }
+
+  // Look up existing customer by phone or email first (strongest identifiers)
+  if (matchConditions.length > 0) {
+    matchedCustomer = await Customer.findOne({ $or: matchConditions });
+  }
+
+  // If not found by phone/email, check exact name as secondary match
+  if (!matchedCustomer && fullName && fullName.trim()) {
+    matchedCustomer = await Customer.findOne({
+      name: new RegExp(`^${fullName.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
+    });
+  }
+
+  if (!matchedCustomer) {
+    // Create new customer record
+    matchedCustomer = await Customer.create({
+      name: fullName.trim(),
+      phone: phoneNumber.trim(),
+      normalizedPhone: cleanPhone || normalizePhone(phoneNumber),
+      email: email.trim().toLowerCase(),
+      address: address.trim(),
+      preferredLanguage: 'mr',
+      source: 'website',
+    }).catch(() => null);
+  } else {
+    // Keep existing customer record up to date if new details provided
+    let updated = false;
+    if (email && email.trim() && !matchedCustomer.email) {
+      matchedCustomer.email = email.trim().toLowerCase();
+      updated = true;
+    }
+    if (address && address.trim() && !matchedCustomer.address) {
+      matchedCustomer.address = address.trim();
+      updated = true;
+    }
+    if (cleanPhone && !matchedCustomer.normalizedPhone) {
+      matchedCustomer.normalizedPhone = cleanPhone;
+      updated = true;
+    }
+    if (phoneNumber && !matchedCustomer.phone) {
+      matchedCustomer.phone = phoneNumber.trim();
+      updated = true;
+    }
+    if (updated) {
+      await matchedCustomer.save().catch(() => { });
     }
   }
 
   // 5. Generate human-readable booking number
   const bookingNumber = await generateBookingNumber();
 
+  // 5b. Validate optional packageId and build server-authoritative package snapshot (Section 13)
+  const rawPackageId = submissionData.packageId || submissionData.package || '';
+  let packageSnapshot;
+  if (rawPackageId && String(rawPackageId).trim()) {
+    const cleanPkgId = String(rawPackageId).trim();
+    if (!isValidObjectId(cleanPkgId)) {
+      throw ApiError.badRequest('Invalid package ID');
+    }
+    const pkgDoc = await Package.findOne({
+      _id: cleanPkgId,
+      status: 'published',
+      isActive: true,
+      deletedAt: null,
+    }).lean();
+    if (!pkgDoc) {
+      throw ApiError.badRequest('Selected package is not available for enquiry');
+    }
+    packageSnapshot = {
+      id: String(pkgDoc._id),
+      name: pkgDoc.name?.en || '',
+      nameMr: pkgDoc.name?.mr || '',
+      pricePerPlate: pkgDoc.pricing?.amount ?? pkgDoc.price?.amount ?? null,
+      currency: pkgDoc.pricing?.currency || pkgDoc.price?.currency || 'INR',
+      priceType: pkgDoc.pricing?.priceType || 'fixed',
+    };
+  }
+
   // 6. Create booking document with status "new"
   const newBooking = await Booking.create({
     bookingNumber,
     bookingReference: bookingNumber,
     customer: matchedCustomer ? matchedCustomer._id : null,
+    ...(packageSnapshot ? { packageSnapshot } : {}),
     customerSnapshot: {
       name: fullName.trim(),
       fullName: fullName.trim(),
@@ -221,11 +309,39 @@ const submitPublicBooking = async (submissionData, clientInfo = {}) => {
     details: { bookingNumber, phone: cleanPhone, eventType },
     ipAddress: clientInfo.ipAddress || '',
     userAgent: clientInfo.userAgent || '',
-  }).catch(() => {});
+  }).catch(() => { });
+
+  const formattedEventDate = newBooking.eventDetails?.eventDate
+    ? newBooking.eventDetails.eventDate.toISOString().split('T')[0]
+    : '';
 
   return {
+    id: newBooking._id,
     bookingNumber: newBooking.bookingNumber,
+    enquiryNumber: newBooking.bookingNumber,
+    referenceId: newBooking.bookingNumber,
+    customerName: newBooking.customerSnapshot?.name || newBooking.customerSnapshot?.fullName || fullName,
+    mobile: newBooking.customerSnapshot?.phone || newBooking.customerSnapshot?.phoneNumber || phoneNumber,
+    email: newBooking.customerSnapshot?.email || email,
+    eventType: newBooking.eventDetails?.eventType || eventType,
+    otherEventType: newBooking.eventDetails?.otherType || otherType,
+    eventDate: formattedEventDate || eventDate,
+    eventTime: newBooking.eventDetails?.eventTime || eventTime,
+    guestCount: newBooking.eventDetails?.guestCount || guestCount,
+    venueAddress: newBooking.eventDetails?.venueAddress || address || venue,
+    city: newBooking.eventDetails?.city || city,
+    cateringType: newBooking.serviceType || serviceType,
+    serviceType: newBooking.serviceType || serviceType,
+    foodPreference: submissionData.foodPreference || 'pure-veg',
+    mealType: submissionData.mealType || '',
+    selectedDishes: submissionData.selectedDishes || '',
+    specialDietary: submissionData.specialDietary || '',
+    budget: submissionData.budget || '',
+    additionalNotes: customerMessage,
     status: newBooking.status,
+    customerSnapshot: newBooking.customerSnapshot,
+    eventDetails: newBooking.eventDetails,
+    submittedAt: newBooking.createdAt,
   };
 };
 
@@ -335,7 +451,6 @@ const getBookingById = async (idOrNumber) => {
 
   const booking = await Booking.findOne(query)
     .populate('customer')
-    .populate('quotation')
     .populate('statusHistory.changedBy', 'name fullName email role')
     .lean();
 
@@ -351,18 +466,57 @@ const getBookingById = async (idOrNumber) => {
  */
 const createManualBooking = async (formData, adminUser) => {
   const bookingNumber = await generateBookingNumber();
-  const customerName = formData.customerName || formData.customer?.name || 'Customer';
-  const phone = formData.mobile || formData.phone || formData.customer?.phone || '';
-  const email = formData.email || formData.customer?.email || '';
+  const customerName = (formData.customerName || formData.customer?.name || 'Customer').trim();
+  const phone = (formData.mobile || formData.phone || formData.customer?.phone || '').trim();
+  const email = (formData.email || formData.customer?.email || '').trim().toLowerCase();
+  const cleanPhone = normalizePhone(phone);
+  const address = (formData.venueAddress || formData.customer?.address || '').trim();
+
+  // Match or create customer
+  let matchedCustomer = null;
+  const matchConditions = [];
+  if (cleanPhone) {
+    matchConditions.push({ normalizedPhone: cleanPhone });
+    matchConditions.push({ phone });
+    matchConditions.push({ phone: cleanPhone });
+  }
+  if (email) {
+    matchConditions.push({ email });
+  }
+
+  if (matchConditions.length > 0) {
+    matchedCustomer = await Customer.findOne({ $or: matchConditions });
+  }
+
+  if (!matchedCustomer && customerName && customerName !== 'Customer') {
+    matchedCustomer = await Customer.findOne({
+      name: new RegExp(`^${customerName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
+    });
+  }
+
+  if (!matchedCustomer && (customerName || phone)) {
+    matchedCustomer = await Customer.create({
+      name: customerName || 'Customer',
+      phone: phone || '',
+      normalizedPhone: cleanPhone,
+      email,
+      address,
+      preferredLanguage: 'mr',
+      source: 'admin',
+    }).catch(() => null);
+  }
 
   const newBooking = await Booking.create({
     bookingNumber,
     bookingReference: bookingNumber,
+    customer: matchedCustomer ? matchedCustomer._id : null,
     customerSnapshot: {
       name: customerName,
+      fullName: customerName,
       phone,
+      phoneNumber: phone,
       email,
-      address: formData.venueAddress || '',
+      address,
       preferredContactMethod: formData.preferredContactMethod || 'phone',
     },
     eventDetails: {
@@ -390,13 +544,13 @@ const createManualBooking = async (formData, adminUser) => {
     ],
     internalNotes: formData.initialNote
       ? [
-          {
-            message: formData.initialNote,
-            author: adminUser?.name || 'Administrator',
-            createdBy: adminUser?.id || null,
-            createdAt: new Date(),
-          },
-        ]
+        {
+          message: formData.initialNote,
+          author: adminUser?.name || 'Administrator',
+          createdBy: adminUser?.id || null,
+          createdAt: new Date(),
+        },
+      ]
       : [],
   });
 
@@ -531,68 +685,102 @@ const updateBookingStatus = async (idOrNumber, newStatus, note, reason, adminUse
   return booking;
 };
 
-/**
- * Admin: Add internal note
- */
-const addInternalNote = async (idOrNumber, noteText, adminUser) => {
-  const booking = await Booking.findOne(
-    isValidObjectId(idOrNumber)
-      ? { $or: [{ _id: idOrNumber }, { bookingNumber: idOrNumber }] }
-      : { bookingNumber: idOrNumber }
-  );
+      /**
+       * Admin: Add internal note
+       */
+      const addInternalNote = async (idOrNumber, noteText, adminUser) => {
+        const booking = await Booking.findOne(
+          isValidObjectId(idOrNumber)
+            ? { $or: [{ _id: idOrNumber }, { bookingNumber: idOrNumber }] }
+            : { bookingNumber: idOrNumber }
+        );
 
-  if (!booking) {
-    throw ApiError.notFound(`Booking not found: ${idOrNumber}`);
-  }
+        if (!booking) {
+          throw ApiError.notFound(`Booking not found: ${idOrNumber}`);
+        }
 
-  const newNote = {
-    message: noteText.trim(),
-    author: adminUser?.name || 'Administrator',
-    createdBy: adminUser?.id || null,
-    createdAt: new Date(),
-  };
+        const newNote = {
+          message: noteText.trim(),
+          author: adminUser?.name || 'Administrator',
+          createdBy: adminUser?.id || null,
+          createdAt: new Date(),
+        };
 
-  booking.internalNotes.unshift(newNote);
-  await booking.save();
+        booking.internalNotes.unshift(newNote);
+        await booking.save();
 
-  return newNote;
-};
+        return newNote;
+      };
 
-/**
- * Admin: Archive booking
- */
-const archiveBooking = async (idOrNumber, adminUser) => {
-  const booking = await Booking.findOne(
-    isValidObjectId(idOrNumber)
-      ? { $or: [{ _id: idOrNumber }, { bookingNumber: idOrNumber }] }
-      : { bookingNumber: idOrNumber }
-  );
+      /**
+       * Admin: Add communication log
+       */
+      const addCommunicationLog = async (idOrNumber, logData, adminUser) => {
+        const booking = await Booking.findOne(
+          isValidObjectId(idOrNumber)
+            ? { $or: [{ _id: idOrNumber }, { bookingNumber: idOrNumber }] }
+            : { bookingNumber: idOrNumber }
+        );
 
-  if (!booking) {
-    throw ApiError.notFound(`Booking not found: ${idOrNumber}`);
-  }
+        if (!booking) {
+          throw ApiError.notFound(`Booking not found: ${idOrNumber}`);
+        }
 
-  booking.isArchived = true;
-  await booking.save();
+        const channel = logData.channel || 'Phone';
+        const summary = (logData.summary || logData.message || logData.notes || '').trim();
+        const followUpAt = logData.followUpAt ? new Date(logData.followUpAt) : null;
+        const author = adminUser?.name || 'Administrator';
 
-  await AuditLog.create({
-    actorId: adminUser?.id || null,
-    action: 'booking.archived',
-    entityType: 'Booking',
-    entityId: booking._id,
-    details: { bookingNumber: booking.bookingNumber },
-  }).catch(() => {});
+        const newLog = {
+          channel,
+          summary,
+          followUpAt,
+          author,
+          createdAt: new Date(),
+        };
 
-  return { message: `Booking ${booking.bookingNumber} archived successfully` };
-};
+        booking.communicationLogs.unshift(newLog);
+        await booking.save();
 
-module.exports = {
-  submitPublicBooking,
-  getAdminBookings,
-  getBookingById,
-  createManualBooking,
-  updateBookingDetails,
-  updateBookingStatus,
-  addInternalNote,
-  archiveBooking,
-};
+        return newLog;
+      };
+
+      /**
+       * Admin: Archive booking
+       */
+      const archiveBooking = async (idOrNumber, adminUser) => {
+        const booking = await Booking.findOne(
+          isValidObjectId(idOrNumber)
+            ? { $or: [{ _id: idOrNumber }, { bookingNumber: idOrNumber }] }
+            : { bookingNumber: idOrNumber }
+        );
+
+        if (!booking) {
+          throw ApiError.notFound(`Booking not found: ${idOrNumber}`);
+        }
+
+        booking.isArchived = true;
+        await booking.save();
+
+        await AuditLog.create({
+          actorId: adminUser?.id || null,
+          action: 'booking.archived',
+          entityType: 'Booking',
+          entityId: booking._id,
+          details: { bookingNumber: booking.bookingNumber },
+        }).catch(() => { });
+
+        return { message: `Booking ${booking.bookingNumber} archived successfully` };
+      };
+
+      module.exports = {
+        submitPublicBooking,
+        getAdminBookings,
+        getBookingById,
+        createManualBooking,
+        updateBookingDetails,
+        updateBookingStatus,
+        addInternalNote,
+        addCommunicationLog,
+        archiveBooking,
+      };

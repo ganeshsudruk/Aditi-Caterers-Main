@@ -62,7 +62,13 @@ export default function ServiceDetailsPage() {
   // Dynamic SEO Title & Meta Description per service
   useEffect(() => {
     if (service) {
-      const serviceTitle = service.heroHeading?.[language] || service.name?.[language] || service.name?.en;
+      const serviceTitle =
+        service.heroHeading?.[language] ||
+        service.title?.[language] ||
+        service.name?.[language] ||
+        service.title?.en ||
+        service.name?.en ||
+        service.slug;
       document.title = `${serviceTitle} | Aditi Caterers`;
 
       const metaDescription = document.querySelector('meta[name="description"]');

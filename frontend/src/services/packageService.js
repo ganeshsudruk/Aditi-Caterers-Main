@@ -864,95 +864,129 @@ export const defaultGuestCountOptions = [
   { value: 500, label: '500+ People / लोक' },
 ];
 
-// API Functions
-export async function getAllPackages() {
-  try {
-    const res = await api.get('/public/packages');
-    if (res?.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
-      return res.data.data;
-    }
-  } catch {
-    // Check storage for admin packages
-  }
+// Normalize backend MongoDB package document into the User-Side UI shape
+export function mapPublicPackage(p) {
+  if (!p) return null;
 
-  try {
-    const stored = JSON.parse(localStorage.getItem('aditi_admin_packages') || '[]');
-    if (Array.isArray(stored) && stored.length > 0) {
-      const published = stored.filter((p) => p.status === 'published');
-      if (published.length > 0) {
-        published.sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
-        return published;
+  const amount = p.price?.amount ?? p.pricing?.amount ?? null;
+  const guestBase = p.price?.guestBase || p.guestCount?.fixed || p.minimumGuests || 100;
+  const approxPerPerson =
+    p.price?.approxPerPerson ||
+    (amount && guestBase > 0 ? Math.round(amount / guestBase) : null);
+
+  // Normalize inclusions: User-side PackageDetailInclusions expects array of { title: {en,mr}, description: {en,mr}, status }
+  let normalizedInclusions = [];
+  if (Array.isArray(p.inclusions)) {
+    normalizedInclusions = p.inclusions;
+  } else if (p.inclusions && (Array.isArray(p.inclusions.en) || Array.isArray(p.inclusions.mr))) {
+    const enList = p.inclusions.en || [];
+    const mrList = p.inclusions.mr || [];
+    const len = Math.max(enList.length, mrList.length);
+    for (let i = 0; i < len; i++) {
+      if (enList[i] || mrList[i]) {
+        normalizedInclusions.push({
+          title: { en: enList[i] || mrList[i] || '', mr: mrList[i] || enList[i] || '' },
+          description: { en: '', mr: '' },
+          status: 'included',
+        });
       }
     }
-  } catch {
-    // fallback
   }
 
-  return defaultPackages;
+  // Derive menuHighlights from sampleMenuStructure if menuHighlights is empty
+  const menuHighlights =
+    Array.isArray(p.menuHighlights) && p.menuHighlights.length > 0
+      ? p.menuHighlights
+      : (p.sampleMenuStructure || []).map((row) => ({
+          en: `${row.category?.en || ''}${row.items?.en ? `: ${row.items.en}` : ''}`.trim(),
+          mr: `${row.category?.mr || ''}${row.items?.mr ? `: ${row.items.mr}` : ''}`.trim(),
+        }));
+
+  return {
+    ...p,
+    id: p._id || p.id || p.slug,
+    category: p.category || 'custom',
+    packageType:
+      p.packageType ||
+      (Array.isArray(p.serviceTypes) && p.serviceTypes.includes('without_material') && !p.serviceTypes.includes('with_material')
+        ? 'without-material'
+        : 'with-material'),
+    fullDescription: p.fullDescription || p.description || { en: '', mr: '' },
+    minimumGuests: p.minimumGuests || p.guestCount?.min || guestBase,
+    price: {
+      amount,
+      unit: p.price?.unit || (amount ? 'fixed' : 'custom-quote'),
+      guestBase,
+      approxPerPerson,
+      currency: p.price?.currency || p.pricing?.currency || 'INR',
+      notes: p.price?.notes || { en: '', mr: '' },
+    },
+    sampleMenuStructure: p.sampleMenuStructure || [],
+    menuHighlights,
+    inclusions: normalizedInclusions,
+    conditions: p.conditions || p.terms || { en: '', mr: '' },
+    isFeatured: !!(p.isFeatured || p.featured),
+  };
+}
+
+// API Functions (strictly backed by MongoDB via /public/packages)
+export async function getAllPackages() {
+  const res = await api.get('/public/packages', { params: { limit: 100 } });
+  if (res?.data?.data && Array.isArray(res.data.data)) {
+    return res.data.data.map(mapPublicPackage);
+  }
+  return [];
 }
 
 export async function getBudgetPackages() {
-  try {
-    const res = await api.get('/public/packages/budget');
-    if (res?.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
-      return res.data.data;
-    }
-    return defaultBudgetPackages;
-  } catch {
-    return defaultBudgetPackages;
+  const res = await api.get('/public/packages', { params: { limit: 100 } });
+  if (res?.data?.data && Array.isArray(res.data.data)) {
+    return res.data.data
+      .map(mapPublicPackage)
+      .filter((p) => ['basic', 'standard', 'premium', 'luxury'].includes(p.category));
   }
+  return [];
 }
 
 export async function getPackageBySlug(slug) {
   try {
     const res = await api.get(`/public/packages/${slug}`);
     if (res?.data?.data) {
-      return res.data.data;
+      return mapPublicPackage(res.data.data);
     }
   } catch {
-    // Fall back to local search
+    return null;
   }
-  const match = defaultPackages.find(
-    (p) => p.slug?.toLowerCase() === slug?.toLowerCase() || p.id?.toLowerCase() === slug?.toLowerCase()
-  );
-  return match || null;
+  return null;
 }
 
 export async function getFeaturedPackages() {
-  try {
-    const res = await api.get('/public/packages/featured');
-    if (res?.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
-      return res.data.data;
-    }
-  } catch {
-    // Fall back
+  const res = await api.get('/public/packages/featured', { params: { limit: 100 } });
+  if (res?.data?.data && Array.isArray(res.data.data)) {
+    return res.data.data.map(mapPublicPackage);
   }
-  return defaultPackages.filter((p) => p.isFeatured);
+  return [];
 }
 
 export async function getPackagesByType(type) {
-  try {
-    const res = await api.get(`/public/packages/type/${type}`);
-    if (res?.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
-      return res.data.data;
-    }
-  } catch {
-    // Fall back
+  const res = await api.get('/public/packages', { params: { limit: 100 } });
+  if (res?.data?.data && Array.isArray(res.data.data)) {
+    const mapped = res.data.data.map(mapPublicPackage);
+    if (!type || type === 'all') return mapped;
+    return mapped.filter((p) => p.packageType === type || p.category === type);
   }
-  if (!type || type === 'all') return defaultPackages;
-  return defaultPackages.filter((p) => p.packageType === type || p.category === type);
+  return [];
 }
 
 export async function getRelatedPackages(currentSlug, limit = 3) {
-  try {
-    const res = await api.get(`/public/packages/${currentSlug}/related`);
-    if (res?.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
-      return res.data.data;
-    }
-  } catch {
-    // Fall back
+  const res = await api.get('/public/packages', { params: { limit: 100 } });
+  if (res?.data?.data && Array.isArray(res.data.data)) {
+    return res.data.data
+      .map(mapPublicPackage)
+      .filter((p) => p.slug !== currentSlug)
+      .slice(0, limit);
   }
-  return defaultPackages.filter((p) => p.slug !== currentSlug).slice(0, limit);
+  return [];
 }
 
 export default {

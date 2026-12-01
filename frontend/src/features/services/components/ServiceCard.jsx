@@ -6,10 +6,10 @@ export default function ServiceCard({ service }) {
 
   if (!service) return null;
 
-  const title = service.name?.[language] || service.name?.en || service.slug;
+  const title = service.title?.[language] || service.name?.[language] || service.title?.en || service.name?.en || service.slug;
   const description = service.shortDescription?.[language] || service.shortDescription?.en || '';
   const imageUrl = service.image?.url || 'https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=800&q=80';
-  const imageAlt = service.image?.alt?.[language] || service.image?.alt?.en || title;
+  const imageAlt = service.image?.altText?.[language] || service.image?.alt?.[language] || service.image?.altText?.en || service.image?.alt?.en || title;
   const icon = service.icon || 'bi-cup-hot-fill';
 
   const viewDetailsText = t.servicesPage?.allServices?.viewDetails || 'View Details';

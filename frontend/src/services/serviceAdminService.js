@@ -47,12 +47,22 @@ export async function fetchServiceById(id) {
 /**
  * Create a new service
  */
+/**
+ * Create a new service
+ */
 export async function createService(serviceData) {
+  const englishTitle = (serviceData.name?.en || serviceData.title?.en || '').trim();
+  const marathiTitle = (serviceData.name?.mr || serviceData.title?.mr || '').trim();
+
   const payload = {
-    slug: serviceData.slug || generateSlug(serviceData.name?.en),
+    slug: serviceData.slug || generateSlug(englishTitle),
+    title: {
+      en: englishTitle,
+      mr: marathiTitle,
+    },
     name: {
-      en: (serviceData.name?.en || '').trim(),
-      mr: (serviceData.name?.mr || '').trim(),
+      en: englishTitle,
+      mr: marathiTitle,
     },
     shortDescription: {
       en: (serviceData.shortDescription?.en || '').trim(),
@@ -70,8 +80,8 @@ export async function createService(serviceData) {
       url: (serviceData.image?.url || '').trim(),
       publicId: (serviceData.image?.publicId || '').trim(),
       alt: {
-        en: (serviceData.image?.alt?.en || serviceData.name?.en || '').trim(),
-        mr: (serviceData.image?.alt?.mr || serviceData.name?.mr || '').trim(),
+        en: (serviceData.image?.alt?.en || englishTitle).trim(),
+        mr: (serviceData.image?.alt?.mr || marathiTitle).trim(),
       },
     },
     displayOrder: parseInt(serviceData.displayOrder, 10) || 1,
@@ -80,6 +90,9 @@ export async function createService(serviceData) {
 
   const res = await api.post('/admin/services', payload);
   if (res?.data?.success && res.data.data) {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('services-updated'));
+    }
     return mapBackendService(res.data.data);
   }
   throw new Error(res?.data?.message || 'Failed to create service in database');
@@ -91,6 +104,9 @@ export async function createService(serviceData) {
 export async function updateService(id, updatedFields) {
   const res = await api.put(`/admin/services/${id}`, updatedFields);
   if (res?.data?.success && res.data.data) {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('services-updated'));
+    }
     return mapBackendService(res.data.data);
   }
   throw new Error(res?.data?.message || `Failed to update service ${id}`);
@@ -100,11 +116,58 @@ export async function updateService(id, updatedFields) {
  * Change status (published, unpublished, draft, archived)
  */
 export async function updateServiceStatus(id, newStatus) {
-  const res = await api.patch(`/admin/services/${id}/status`, { status: newStatus });
-  if (res?.data?.success && res.data.data) {
+  let res;
+  if (newStatus === 'archived') {
+    res = await api.delete(`/admin/services/${id}`);
+  } else {
+    res = await api.patch(`/admin/services/${id}/status`, { status: newStatus });
+  }
+
+  if (res?.data?.success) {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('services-updated'));
+    }
     return mapBackendService(res.data.data);
   }
   throw new Error(res?.data?.message || `Failed to update service status`);
+}
+
+/**
+ * Archive service (soft delete: status -> archived, deletedAt -> now)
+ */
+export async function archiveService(id) {
+  const res = await api.delete(`/admin/services/${id}`);
+  if (res?.data?.success) {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('services-updated'));
+    }
+    return res.data;
+  }
+  throw new Error(res?.data?.message || `Failed to archive service ${id}`);
+}
+
+/**
+ * Permanently delete service from MongoDB
+ */
+export async function deleteServicePermanently(id) {
+  const res = await api.delete(`/admin/services/${id}/permanent`);
+  if (res?.data?.success) {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('services-updated'));
+    }
+    return res.data;
+  }
+  throw new Error(res?.data?.message || `Failed to permanently delete service ${id}`);
+}
+
+/**
+ * Delete / Archive service (backward compatibility)
+ */
+export async function deleteService(id, permanent = false) {
+  if (permanent) {
+    return deleteServicePermanently(id);
+  }
+  return archiveService(id);
 }
 
 /**
@@ -113,6 +176,9 @@ export async function updateServiceStatus(id, newStatus) {
 export async function reorderService(id, direction) {
   const res = await api.patch('/admin/services/reorder', { id, direction });
   if (res?.data?.success && res.data.data) {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('services-updated'));
+    }
     return (res.data.data || []).map(mapBackendService);
   }
   // Re-fetch list
@@ -127,5 +193,8 @@ export default {
   createService,
   updateService,
   updateServiceStatus,
+  archiveService,
+  deleteServicePermanently,
+  deleteService,
   reorderService,
 };

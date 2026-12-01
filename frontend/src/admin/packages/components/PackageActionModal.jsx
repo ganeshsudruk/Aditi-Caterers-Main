@@ -1,3 +1,5 @@
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
+
 export default function PackageActionModal({
   isOpen,
   pkg,
@@ -6,36 +8,34 @@ export default function PackageActionModal({
   onConfirm,
   submitting,
 }) {
+  const { at, adminLang } = useAdminLanguage();
+  const t = at?.packageAdmin || {};
+
   if (!isOpen || !pkg) return null;
+
+  const pkgName = (adminLang === 'mr' ? pkg.name?.mr : pkg.name?.en) || pkg.name?.en || 'this package';
 
   const configs = {
     publish: {
-      title: 'Publish Catering Package',
+      title: t.publishModalTitle || 'Publish Catering Package',
       icon: 'bi-check-circle-fill text-success',
-      desc: `Make "${pkg.name?.en || 'this package'}" live on the website? Public visitors will be able to review its price, inclusions, and request it for booking enquiries.`,
-      btnText: 'Yes, Publish Package',
+      desc: (t.publishModalDesc || 'Make "{name}" live on the public website? Public visitors will be able to review its price, inclusions, and request it for booking enquiries.').replace('{name}', pkgName),
+      btnText: t.publishConfirmBtn || 'Yes, Publish Package',
       btnClass: 'btn-success',
     },
     unpublish: {
-      title: 'Unpublish Catering Package',
+      title: t.unpublishModalTitle || 'Unpublish Catering Package',
       icon: 'bi-eye-slash-fill text-warning',
-      desc: `Hide "${pkg.name?.en || 'this package'}" from the public website? The package will remain saved in the Admin Panel.`,
-      btnText: 'Yes, Unpublish',
+      desc: (t.unpublishModalDesc || 'Hide "{name}" from the public website? The package will remain saved in the Admin Panel.').replace('{name}', pkgName),
+      btnText: t.unpublishConfirmBtn || 'Yes, Unpublish',
       btnClass: 'btn-warning',
     },
-    archive: {
-      title: 'Archive Catering Package',
-      icon: 'bi-archive-fill text-danger',
-      desc: `Are you sure you want to archive "${pkg.name?.en || 'this package'}"? It will be hidden from the active list and website, while preserving historical booking references intact.`,
-      btnText: 'Yes, Archive Package',
+    delete: {
+      title: t.confirmDeleteTitle || 'Permanently Delete Package',
+      icon: 'bi-exclamation-triangle-fill text-danger',
+      desc: (t.confirmDeleteDesc || 'Are you sure you want to permanently delete "{name}" from MongoDB? This package will be completely erased and cannot be recovered.').replace('{name}', pkgName),
+      btnText: t.confirmDeleteBtn || 'Yes, Delete Permanently',
       btnClass: 'btn-danger',
-    },
-    restore: {
-      title: 'Restore Catering Package',
-      icon: 'bi-arrow-counterclockwise text-success',
-      desc: `Restore "${pkg.name?.en || 'this package'}" back to active packages as a Draft?`,
-      btnText: 'Yes, Restore to Draft',
-      btnClass: 'btn-success',
     },
   };
 
@@ -64,12 +64,20 @@ export default function PackageActionModal({
                 type="button"
                 className="btn-close"
                 onClick={onClose}
-                aria-label="Close modal"
+                aria-label={t.closeBtn || 'Close modal'}
               ></button>
             </div>
 
             <div className="modal-body px-4 py-4">
               <p className="text-dark mb-0">{cfg.desc}</p>
+              {actionType === 'delete' && (
+                <div className="alert alert-danger py-2 px-3 small mt-3 mb-0 d-flex align-items-center gap-2">
+                  <i className="bi bi-exclamation-octagon-fill fs-5"></i>
+                  <span>
+                    {t.confirmDeleteWarning || 'Warning: This will permanently delete the package record from the database.'}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="modal-footer border-top px-4 py-3 bg-light rounded-bottom-4">
@@ -79,7 +87,7 @@ export default function PackageActionModal({
                 onClick={onClose}
                 disabled={submitting}
               >
-                Cancel
+                {t.cancelBtn || 'Cancel'}
               </button>
               <button
                 type="button"
@@ -87,7 +95,7 @@ export default function PackageActionModal({
                 onClick={onConfirm}
                 disabled={submitting}
               >
-                {submitting ? 'Processing...' : cfg.btnText}
+                {submitting ? (t.processing || 'Processing...') : cfg.btnText}
               </button>
             </div>
           </div>

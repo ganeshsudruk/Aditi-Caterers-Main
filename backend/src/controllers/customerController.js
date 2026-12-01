@@ -73,10 +73,45 @@ exports.getCustomers = async (req, res, next) => {
       Customer.countDocuments({ isArchived: true }),
     ]);
 
+    // Enrich each customer with their actual totalBookings and lastEventDate from Bookings collection
+    const customerIds = customers.map((c) => c._id);
+    const bookingStats = await Booking.aggregate([
+      {
+        $match: {
+          customer: { $in: customerIds },
+          isArchived: { $ne: true },
+        },
+      },
+      {
+        $group: {
+          _id: '$customer',
+          totalBookings: { $sum: 1 },
+          lastEventDate: { $max: '$eventDetails.eventDate' },
+        },
+      },
+    ]).catch(() => []);
+
+    const statsMap = new Map();
+    for (const stat of bookingStats) {
+      if (stat._id) {
+        statsMap.set(String(stat._id), stat);
+      }
+    }
+
+    const enrichedCustomers = customers.map((c) => {
+      const stat = statsMap.get(String(c._id));
+      return {
+        ...c,
+        id: c._id,
+        totalBookings: stat ? stat.totalBookings : 0,
+        lastEventDate: stat ? stat.lastEventDate : null,
+      };
+    });
+
     res.status(200).json({
       success: true,
       data: {
-        items: customers,
+        items: enrichedCustomers,
         pagination: {
           total,
           page: pageNum,
@@ -109,29 +144,83 @@ exports.getCustomerById = async (req, res, next) => {
       });
     }
 
-    // Fetch linked bookings by customerId or matching phone/email
+    // Fetch linked bookings by customer ObjectId or matching phone, normalizedPhone, email, or exact name
     let linkedBookings = [];
     try {
-      linkedBookings = await Booking.find({
-        $or: [
-          { customerId: customer._id },
-          ...(customer.phone ? [{ 'customer.mobile': customer.phone }] : []),
-          ...(customer.email ? [{ 'customer.email': customer.email }] : []),
-        ],
-      })
-        .sort({ 'event.date': -1, createdAt: -1 })
+      const cleanPhone = customer.normalizedPhone || normalizePhone(customer.phone);
+      const orConditions = [
+        { customer: customer._id },
+        { customerId: customer._id },
+      ];
+
+      if (customer.phone) {
+        orConditions.push({ 'customer.mobile': customer.phone });
+        orConditions.push({ 'customerSnapshot.phone': customer.phone });
+        orConditions.push({ 'customerSnapshot.phoneNumber': customer.phone });
+      }
+      if (cleanPhone) {
+        orConditions.push({ 'customerSnapshot.phone': { $regex: cleanPhone } });
+        orConditions.push({ 'customerSnapshot.phoneNumber': { $regex: cleanPhone } });
+      }
+      if (customer.email && customer.email.trim()) {
+        orConditions.push({ 'customer.email': customer.email.toLowerCase() });
+        orConditions.push({ 'customerSnapshot.email': customer.email.toLowerCase() });
+      }
+      if (customer.name && customer.name.trim()) {
+        const escapedName = customer.name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        orConditions.push({ 'customer.name': new RegExp(`^${escapedName}$`, 'i') });
+        orConditions.push({ 'customerSnapshot.name': new RegExp(`^${escapedName}$`, 'i') });
+        orConditions.push({ 'customerSnapshot.fullName': new RegExp(`^${escapedName}$`, 'i') });
+      }
+
+      linkedBookings = await Booking.find({ $or: orConditions })
+        .sort({ 'eventDetails.eventDate': -1, 'event.date': -1, createdAt: -1 })
         .lean();
+
+      // Ensure any bookings found without customer ObjectId get linked for permanent sync
+      const unlinkedBookingIds = linkedBookings
+        .filter((b) => !b.customer || String(b.customer) !== String(customer._id))
+        .map((b) => b._id);
+
+      if (unlinkedBookingIds.length > 0) {
+        await Booking.updateMany(
+          { _id: { $in: unlinkedBookingIds } },
+          { $set: { customer: customer._id } }
+        ).catch(() => {});
+      }
     } catch {
-      // If Booking model has no records or query fails
+      // If query fails, fall back to empty list
     }
+
+    // Map bookings to ensure standard frontend fields are present
+    const formattedBookings = linkedBookings.map((b) => ({
+      ...b,
+      id: b.bookingNumber || b.bookingReference || b._id,
+      bookingNumber: b.bookingNumber || b.bookingReference || b._id,
+      _id: b._id,
+      status: b.status,
+      event: {
+        type: b.eventDetails?.eventType || b.event?.type || 'Event',
+        otherType: b.eventDetails?.otherType || b.event?.otherType || '',
+        date: b.eventDetails?.eventDate || b.event?.date || null,
+        dateNotDecided: !!(b.eventDetails?.dateNotDecided || b.event?.dateNotDecided),
+        guestCount: b.eventDetails?.guestCount || b.event?.guestCount || 0,
+        venueAddress: b.eventDetails?.venueAddress || b.event?.venueAddress || '',
+        city: b.eventDetails?.city || b.event?.city || '',
+      },
+      catering: {
+        type: b.serviceType || b.catering?.type || 'with_material',
+      },
+      createdAt: b.createdAt,
+    }));
 
     res.status(200).json({
       success: true,
       data: {
         ...customer,
         id: customer._id,
-        totalBookings: linkedBookings.length,
-        bookings: linkedBookings,
+        totalBookings: formattedBookings.length,
+        bookings: formattedBookings,
       },
     });
   } catch (error) {

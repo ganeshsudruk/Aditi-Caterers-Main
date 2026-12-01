@@ -12,8 +12,12 @@ const getCorsOptions = () => {
 
   return {
     origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps, curl, Postman) in development
-      if (!origin || allowedOrigins.includes(origin)) {
+      // Allow requests with no origin (like mobile apps, curl, Postman) or any localhost/127.0.0.1 port in development
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
+      ) {
         return callback(null, true);
       }
       return callback(new Error(`CORS error: Origin '${origin}' is not authorized.`));

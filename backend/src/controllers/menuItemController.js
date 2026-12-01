@@ -114,11 +114,11 @@ const unpublishMenuItem = asyncHandler(async (req, res) => {
 });
 
 /**
- * Admin: Archive / Delete menu item
- * DELETE /api/v1/admin/menu/items/:id
+ * Admin: Permanently delete menu item
+ * DELETE /api/v1/admin/menu/items/:id or /api/v1/admin/menu/items/:id/permanent
  */
-const archiveMenuItem = asyncHandler(async (req, res) => {
-  const result = await menuService.archiveMenuItem(req.params.id, req.user);
+const deleteMenuItemPermanently = asyncHandler(async (req, res) => {
+  const result = await menuService.deleteMenuItemPermanently(req.params.id, req.user);
   res.status(200).json(
     new ApiResponse(200, null, result.message)
   );
@@ -147,6 +147,7 @@ module.exports = {
   updateMenuItemStatus,
   publishMenuItem,
   unpublishMenuItem,
-  archiveMenuItem,
+  deleteMenuItemPermanently,
+  archiveMenuItem: deleteMenuItemPermanently,
   reorderMenuItems,
 };

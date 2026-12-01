@@ -152,8 +152,8 @@ export default function BookingForm({
 
       const result = await submitBookingEnquiry(payload);
 
-      if (result?.success) {
-        onSuccess(result.data || payload);
+      if (result?.success && result.data) {
+        onSuccess(result.data);
       } else {
         setSubmitError(result?.message || 'Failed to submit enquiry. Please try again.');
       }

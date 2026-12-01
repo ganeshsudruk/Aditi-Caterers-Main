@@ -226,9 +226,20 @@ export async function updateMenuItemStatus(id, newStatus) {
   return res.data;
 }
 
-export async function archiveMenuItem(id) {
+export async function deleteMenuItemPermanently(id) {
+  const res = await api.delete(`/admin/menu/items/${id}/permanent`);
+  if (res?.data?.success) {
+    return res.data;
+  }
+  throw new Error(res?.data?.message || `Failed to permanently delete menu item ${id}`);
+}
+
+export async function deleteMenuItem(id) {
   const res = await api.delete(`/admin/menu/items/${id}`);
-  return res?.data?.data || res.data;
+  if (res?.data?.success) {
+    return res.data;
+  }
+  throw new Error(res?.data?.message || `Failed to delete menu item ${id}`);
 }
 
 export async function reorderMenuItem(id, direction) {
@@ -250,6 +261,7 @@ export default {
   createMenuItem,
   updateMenuItem,
   updateMenuItemStatus,
-  archiveMenuItem,
+  deleteMenuItemPermanently,
+  deleteMenuItem,
   reorderMenuItem,
 };

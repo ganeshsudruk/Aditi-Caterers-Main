@@ -77,11 +77,16 @@ router.patch(
   menuItemController.unpublishMenuItem
 );
 
-// 8. Archive / Delete menu item
+// 8. Permanently delete menu item from MongoDB
 router.delete(
   '/:id',
   roleMiddleware('superadmin', 'owner', 'admin'),
-  menuItemController.archiveMenuItem
+  menuItemController.deleteMenuItemPermanently
+);
+router.delete(
+  '/:id/permanent',
+  roleMiddleware('superadmin', 'owner', 'admin'),
+  menuItemController.deleteMenuItemPermanently
 );
 
 module.exports = router;

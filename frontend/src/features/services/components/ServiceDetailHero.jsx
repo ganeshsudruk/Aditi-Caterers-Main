@@ -6,9 +6,17 @@ export default function ServiceDetailHero({ service }) {
 
   if (!service) return null;
 
-  const title = service.heroHeading?.[language] || service.heroHeading?.en || service.name?.[language] || service.name?.en;
+  const serviceName =
+    service.title?.[language] ||
+    service.name?.[language] ||
+    service.title?.en ||
+    service.name?.en ||
+    service.slug;
+  const title =
+    service.heroHeading?.[language] ||
+    service.heroHeading?.en ||
+    serviceName;
   const shortDesc = service.shortDescription?.[language] || service.shortDescription?.en || '';
-  const serviceName = service.name?.[language] || service.name?.en;
   const imageUrl = service.image?.url || 'https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=1600&q=80';
   const icon = service.icon || 'bi-cup-hot-fill';
 

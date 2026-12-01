@@ -926,29 +926,19 @@ export const defaultServicesFaqs = [
 
 export async function getAllServices() {
   try {
-    const res = await api.get('/public/services');
-    if (res?.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
-      return res.data.data;
-    }
-  } catch {
-    // Check local storage for admin managed services
-  }
-
-  try {
-    const stored = JSON.parse(localStorage.getItem('aditi_admin_services') || '[]');
-    if (Array.isArray(stored) && stored.length > 0) {
-      // Only return published services, sorted by displayOrder
-      const published = stored.filter((s) => s.status === 'published');
-      if (published.length > 0) {
-        published.sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
-        return published;
+    const res = await api.get('/public/services', { params: { limit: 100 } });
+    if (res?.data?.data) {
+      if (Array.isArray(res.data.data)) {
+        return res.data.data;
+      }
+      if (Array.isArray(res.data.data.items)) {
+        return res.data.data.items;
       }
     }
-  } catch {
-    // fallback
+  } catch (error) {
+    console.error('Failed to fetch public services from API:', error?.message);
   }
-
-  return defaultServices;
+  return [];
 }
 
 export async function getServiceBySlug(slug) {
@@ -957,37 +947,34 @@ export async function getServiceBySlug(slug) {
     if (res?.data?.data) {
       return res.data.data;
     }
-  } catch {
-    // Fall back to local search
+  } catch (error) {
+    console.error(`Failed to fetch service ${slug} from API:`, error?.message);
   }
-  const match = defaultServices.find(
-    (s) => s.slug.toLowerCase() === slug?.toLowerCase() || s.id.toLowerCase() === slug?.toLowerCase()
-  );
-  return match || null;
+  return null;
 }
 
 export async function getFeaturedServices() {
   try {
     const res = await api.get('/public/services/featured');
-    if (res?.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+    if (res?.data?.data && Array.isArray(res.data.data)) {
       return res.data.data;
     }
-  } catch {
-    // Fall back
+  } catch (error) {
+    console.error('Failed to fetch featured services from API:', error?.message);
   }
-  return defaultServices.filter((s) => s.isFeatured);
+  return [];
 }
 
 export async function getRelatedServices(currentSlug, limit = 3) {
   try {
-    const res = await api.get(`/public/services/${currentSlug}/related`);
-    if (res?.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+    const res = await api.get(`/public/services/${currentSlug}/related`, { params: { limit } });
+    if (res?.data?.data && Array.isArray(res.data.data)) {
       return res.data.data;
     }
-  } catch {
-    // Fall back
+  } catch (error) {
+    console.error(`Failed to fetch related services for ${currentSlug}:`, error?.message);
   }
-  return defaultServices.filter((s) => s.slug !== currentSlug).slice(0, limit);
+  return [];
 }
 
 export default {

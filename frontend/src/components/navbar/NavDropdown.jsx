@@ -59,18 +59,29 @@ export default function NavDropdown({ label, items, basePath, isOpen, onToggle, 
         role="listbox"
         className={`ac-dropdown ${isOpen ? 'ac-open' : ''}`}
       >
-        {items.map(({ label: itemLabel, route }) => (
+        {items.length === 0 ? (
           <Link
-            key={route}
-            to={route}
+            to={basePath}
             role="option"
-            aria-selected={location.pathname === route}
-            className={`ac-dropdown-link ${location.pathname === route ? 'active' : ''}`}
+            className="ac-dropdown-link text-muted"
             onClick={() => onToggle(false)}
           >
-            {itemLabel}
+            {label}
           </Link>
-        ))}
+        ) : (
+          items.map(({ label: itemLabel, route }) => (
+            <Link
+              key={route}
+              to={route}
+              role="option"
+              aria-selected={location.pathname === route}
+              className={`ac-dropdown-link ${location.pathname === route ? 'active' : ''}`}
+              onClick={() => onToggle(false)}
+            >
+              {itemLabel}
+            </Link>
+          ))
+        )}
       </div>
     </li>
   );

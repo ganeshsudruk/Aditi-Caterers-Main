@@ -102,6 +102,19 @@ const addInternalNote = asyncHandler(async (req, res) => {
 });
 
 /**
+ * Admin: Add communication log
+ * POST /api/v1/admin/bookings/:bookingId/communication
+ */
+const addCommunicationLog = asyncHandler(async (req, res) => {
+  const { bookingId } = req.params;
+  const logData = req.body;
+  const result = await bookingService.addCommunicationLog(bookingId, logData, req.user);
+  res.status(201).json(
+    new ApiResponse(201, result, 'Communication log added successfully')
+  );
+});
+
+/**
  * Admin: Archive booking
  * PATCH /api/v1/admin/bookings/:bookingId/archive
  */
@@ -121,5 +134,6 @@ module.exports = {
   updateBookingDetails,
   updateBookingStatus,
   addInternalNote,
+  addCommunicationLog,
   archiveBooking,
 };

@@ -9,7 +9,7 @@ function mapBackendGallery(item) {
 }
 
 /**
- * Fetch gallery items for admin directly from backend
+ * Fetch gallery items for admin directly from backend MongoDB API.
  */
 export async function fetchAdminGallery(params = {}) {
   const res = await api.get('/admin/gallery', { params });
@@ -41,20 +41,36 @@ export async function createGalleryItem(itemData) {
       en: (itemData.title?.en || '').trim(),
       mr: (itemData.title?.mr || '').trim(),
     },
+    caption: {
+      en: (itemData.caption?.en || '').trim(),
+      mr: (itemData.caption?.mr || '').trim(),
+    },
     altText: {
       en: (itemData.altText?.en || itemData.title?.en || '').trim(),
       mr: (itemData.altText?.mr || itemData.title?.mr || '').trim(),
     },
     category: itemData.category || 'setup',
     eventType: itemData.eventType || itemData.category || 'setup',
-    displayOrder: parseInt(itemData.displayOrder, 10) || 1,
+    locationLabel: {
+      en: (itemData.locationLabel?.en || itemData.location || '').trim(),
+      mr: (itemData.locationLabel?.mr || '').trim(),
+    },
+    location: (itemData.location || itemData.locationLabel?.en || '').trim(),
+    displayOrder: itemData.displayOrder ? parseInt(itemData.displayOrder, 10) : undefined,
     isFeatured: !!itemData.isFeatured,
-    status: itemData.status || 'draft',
+    status: itemData.status === 'unpublished' ? 'unpublished' : 'draft',
   };
 
   const res = await api.post('/admin/gallery', payload);
   if (res?.data?.success && res.data.data) {
-    return mapBackendGallery(res.data.data);
+    const created = mapBackendGallery(res.data.data);
+    if (itemData.status === 'published' && created?.id) {
+      const pubRes = await api.patch(`/admin/gallery/${created.id}/publish`);
+      if (pubRes?.data?.success && pubRes.data.data) {
+        return mapBackendGallery(pubRes.data.data);
+      }
+    }
+    return created;
   }
   throw new Error(res?.data?.message || 'Failed to create gallery item in database');
 }
@@ -62,21 +78,37 @@ export async function createGalleryItem(itemData) {
 export async function updateGalleryItem(id, updatedFields) {
   const res = await api.put(`/admin/gallery/${id}`, updatedFields);
   if (res?.data?.success && res.data.data) {
-    return mapBackendGallery(res.data.data);
+    const updated = mapBackendGallery(res.data.data);
+    if (updatedFields.status && updatedFields.status !== updated.status) {
+      return updateGalleryStatus(id, updatedFields.status);
+    }
+    return updated;
   }
   throw new Error(res?.data?.message || `Failed to update gallery item ${id}`);
 }
 
 export async function updateGalleryStatus(id, newStatus) {
-  const res = await api.patch(`/admin/gallery/${id}/status`, { status: newStatus });
+  let res;
+  if (newStatus === 'published') {
+    res = await api.patch(`/admin/gallery/${id}/publish`);
+  } else if (newStatus === 'unpublished') {
+    res = await api.patch(`/admin/gallery/${id}/unpublish`);
+  } else if (newStatus === 'archived') {
+    res = await api.patch(`/admin/gallery/${id}/archive`);
+  } else if (newStatus === 'draft') {
+    res = await api.patch(`/admin/gallery/${id}/restore`);
+  } else {
+    res = await api.patch(`/admin/gallery/${id}/status`, { status: newStatus });
+  }
+
   if (res?.data?.success && res.data.data) {
     return mapBackendGallery(res.data.data);
   }
-  throw new Error(res?.data?.message || `Failed to update gallery status`);
+  throw new Error(res?.data?.message || 'Failed to update gallery status');
 }
 
 export async function deleteGalleryItem(id) {
-  const res = await api.delete(`/admin/gallery/${id}`);
+  const res = await api.delete(`/admin/gallery/${id}/permanent`);
   if (res?.data?.success) {
     return true;
   }
@@ -85,11 +117,11 @@ export async function deleteGalleryItem(id) {
 
 export async function reorderGalleryItem(id, direction) {
   const res = await api.patch('/admin/gallery/reorder', { id, direction });
-  if (res?.data?.success && res.data.data) {
-    return (res.data.data || []).map(mapBackendGallery);
+  if (res?.data?.success) {
+    const listRes = await fetchAdminGallery({ limit: 100 });
+    return listRes.items;
   }
-  const listRes = await fetchAdminGallery({ limit: 100 });
-  return listRes.items;
+  throw new Error(res?.data?.message || 'Failed to reorder gallery items');
 }
 
 export default {

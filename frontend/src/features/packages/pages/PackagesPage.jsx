@@ -1,11 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
-import {
-  getAllPackages,
-  getBudgetPackages,
-  defaultPackages,
-  defaultBudgetPackages,
-} from '../../../services/packageService';
+import { getAllPackages } from '../../../services/packageService';
 
 // Section components
 import PackageHero from '../components/PackageHero';
@@ -27,8 +22,8 @@ import '../styles/packages.css';
 
 export default function PackagesPage() {
   const { t, language } = useLanguage();
-  const [packages, setPackages] = useState(defaultPackages);
-  const [budgetPackages, setBudgetPackages] = useState(defaultBudgetPackages);
+  const [packages, setPackages] = useState([]);
+  const [budgetPackages, setBudgetPackages] = useState([]);
   const [loading, setLoading] = useState(true);
 
   // SEO Title & Description
@@ -44,19 +39,19 @@ export default function PackagesPage() {
     }
   }, [language, t.packagesPage]);
 
-  // Load Packages Data
+  // Load Packages Data directly from backend API (MongoDB published packages only)
   const loadPackagesData = useCallback(async () => {
     setLoading(true);
     try {
-      const [allPkg, budgetPkg] = await Promise.all([
-        getAllPackages(),
-        getBudgetPackages(),
-      ]);
-      setPackages(allPkg || defaultPackages);
-      setBudgetPackages(budgetPkg || defaultBudgetPackages);
+      const allPkg = (await getAllPackages()) || [];
+      const budgetPkg = allPkg.filter((p) =>
+        ['basic', 'standard', 'premium', 'luxury'].includes(p.category)
+      );
+      setPackages(allPkg);
+      setBudgetPackages(budgetPkg);
     } catch {
-      setPackages(defaultPackages);
-      setBudgetPackages(defaultBudgetPackages);
+      setPackages([]);
+      setBudgetPackages([]);
     } finally {
       setLoading(false);
     }
