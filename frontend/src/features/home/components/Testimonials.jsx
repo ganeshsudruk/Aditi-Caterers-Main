@@ -4,29 +4,41 @@ import SectionHeading from '../../../components/common/SectionHeading';
 import api from '../../../services/api';
 import AddReviewModal from '../../testimonials/components/AddReviewModal';
 
-export default function Testimonials({ testimonials = [] }) {
+export default function Testimonials() {
   const { language, t } = useLanguage();
   const [showAddModal, setShowAddModal] = useState(false);
   const [liveReviews, setLiveReviews] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
+    setLoading(true);
+    setError(false);
     api
       .get('/public/reviews')
       .then((res) => {
         if (isMounted && res?.data?.success && Array.isArray(res.data.data)) {
           setLiveReviews(res.data.data);
+          setLoading(false);
+        } else if (isMounted) {
+          setLiveReviews([]);
+          setLoading(false);
         }
       })
       .catch(() => {
-        // Keep empty if API fails; no hardcoded/localStorage fallback
+        if (isMounted) {
+          setLiveReviews([]);
+          setError(true);
+          setLoading(false);
+        }
       });
     return () => {
       isMounted = false;
     };
   }, []);
 
-  const displayReviews = liveReviews.length > 0 ? liveReviews : testimonials;
+  const displayReviews = liveReviews;
 
   const renderCard = (item, idxKey) => {
     const reviewData =
@@ -133,8 +145,29 @@ export default function Testimonials({ testimonials = [] }) {
           </button>
         </div>
 
-        {/* Horizontal Auto-Scrolling Carousel */}
-        {displayReviews && displayReviews.length > 0 && (
+        {/* Horizontal Auto-Scrolling Carousel / States */}
+        {loading ? (
+          <div className="text-center py-4">
+            <div className="spinner-border text-maroon" style={{ color: '#641e2b' }} role="status">
+              <span className="visually-hidden">Loading...</span>
+            </div>
+          </div>
+        ) : error ? (
+          <div className="alert alert-warning text-center mx-auto" style={{ maxWidth: '540px' }} role="alert">
+            <i className="bi bi-exclamation-triangle-fill me-2"></i>
+            {language === 'mr'
+              ? 'सर्व्हरशी संपर्क होऊ शकला नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.'
+              : 'Unable to load reviews from the server. Please check your connection and try again.'}
+          </div>
+        ) : displayReviews.length === 0 ? (
+          <div className="text-center py-4 text-muted">
+            <p className="mb-0">
+              {language === 'mr'
+                ? 'अद्याप कोणतेही मंजूर अभिप्राय नाहीत. तुमचा अनुभव शेअर करणारे पहिले व्हा!'
+                : 'No approved reviews yet. Be the first to share your experience!'}
+            </p>
+          </div>
+        ) : (
           <div className="ac-review-marquee-wrapper py-2">
             {displayReviews.length === 1 ? (
               <div className="d-flex justify-content-center">

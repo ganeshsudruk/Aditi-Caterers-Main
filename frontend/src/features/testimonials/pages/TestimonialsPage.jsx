@@ -8,6 +8,7 @@ export default function TestimonialsPage() {
   const { language, t } = useLanguage();
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
 
   useEffect(() => {
@@ -32,6 +33,7 @@ export default function TestimonialsPage() {
         console.error('Failed to load public reviews:', err);
         if (isMounted) {
           setReviews([]);
+          setError(true);
           setLoading(false);
         }
       });
@@ -74,6 +76,13 @@ export default function TestimonialsPage() {
               <span className="visually-hidden">Loading...</span>
             </div>
             <p className="text-muted">{language === 'mr' ? 'अभिप्राय लोड होत आहेत...' : 'Loading testimonials...'}</p>
+          </div>
+        ) : error ? (
+          <div className="alert alert-warning text-center mx-auto my-4" style={{ maxWidth: '540px' }} role="alert">
+            <i className="bi bi-exclamation-triangle-fill me-2"></i>
+            {language === 'mr'
+              ? 'सर्व्हरशी संपर्क होऊ शकला नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.'
+              : 'Unable to load reviews from the server. Please check your connection and try again.'}
           </div>
         ) : reviews.length === 0 ? (
           <div className="text-center py-5">
