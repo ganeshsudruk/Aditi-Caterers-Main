@@ -1,22 +1,104 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAdminLanguage } from '../../../context/useAdminLanguage';
+import { DEFAULT_TERMS } from '../../../services/quotationAdminService';
 
-const QuotationPreviewModal = ({ show, quotation, onClose }) => {
+const QuotationPreviewModal = ({ show, quotation, onClose, onEdit }) => {
   const { at } = useAdminLanguage();
   const qa = at.quotationAdmin || {};
   const [lang, setLang] = useState(quotation?.documentLanguage || 'en');
 
-  if (!show || !quotation) return null;
+  useEffect(() => {
+    if (quotation) {
+      setLang(quotation.documentLanguage || 'en');
+    }
+  }, [quotation]);
 
-  const handlePrint = () => {
-    window.print();
-  };
+  if (!show || !quotation) return null;
 
   const isMr = lang === 'mr';
   const customer = quotation.customer || {};
   const eventDetails = quotation.eventDetails || {};
   const pricing = quotation.pricing || {};
   const lineItems = quotation.lineItems || [];
+
+  const openPrintWindow = (forDownload = false) => {
+    const printEl = document.getElementById('quotation-print-area');
+    if (!printEl) {
+      window.print();
+      return;
+    }
+
+    const docTitle = `${quotation.quotationNumber || 'Quotation'}-${isMr ? 'MR' : 'EN'}`;
+    const win = window.open('', '_blank', 'width=960,height=720');
+    if (!win) {
+      window.print();
+      return;
+    }
+
+    win.document.write(`<!DOCTYPE html>
+<html lang="${isMr ? 'mr' : 'en'}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${docTitle}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: #fff;
+      color: #212529;
+      padding: 24px;
+    }
+    .extra-small { font-size: 0.78rem; }
+    @media print {
+      body { padding: 0; }
+      @page { size: A4; margin: 12mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container-fluid">${printEl.innerHTML}</div>
+  <script>
+    window.onload = function() {
+      setTimeout(function() {
+        window.print();
+        ${forDownload ? 'window.onafterprint = function() { window.close(); };' : ''}
+      }, 300);
+    };
+  </script>
+</body>
+</html>`);
+    win.document.close();
+  };
+
+  const handlePrint = () => openPrintWindow(false);
+  const handleDownloadPdf = () => openPrintWindow(true);
+
+  const formattedIssueDate = (quotation.issuedAt || quotation.issuedDate || quotation.quotationDate)
+    ? new Date(quotation.issuedAt || quotation.issuedDate || quotation.quotationDate).toLocaleDateString(
+        isMr ? 'mr-IN' : 'en-IN'
+      )
+    : new Date().toLocaleDateString(isMr ? 'mr-IN' : 'en-IN');
+
+  const formattedValidUntil = (quotation.validUntil || quotation.validUntilDate)
+    ? new Date(quotation.validUntil || quotation.validUntilDate).toLocaleDateString(isMr ? 'mr-IN' : 'en-IN')
+    : '';
+
+  const formattedEventDate = eventDetails.eventDate
+    ? new Date(eventDetails.eventDate).toLocaleDateString(isMr ? 'mr-IN' : 'en-IN')
+    : isMr
+      ? 'ठरायची आहे'
+      : 'TBD';
+
+  const resolvedTerms = (() => {
+    const rawTerms = quotation.termsAndConditions || quotation.termsSnapshot || '';
+    if (!rawTerms) return '';
+    if (isMr && rawTerms.trim() === DEFAULT_TERMS.en.trim()) return DEFAULT_TERMS.mr;
+    if (!isMr && rawTerms.trim() === DEFAULT_TERMS.mr.trim()) return DEFAULT_TERMS.en;
+    return rawTerms;
+  })();
 
   return (
     <div className="modal show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}>
@@ -47,15 +129,36 @@ const QuotationPreviewModal = ({ show, quotation, onClose }) => {
               </div>
             </div>
             <div className="d-flex align-items-center gap-2">
+              {quotation.status === 'draft' && onEdit && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-dark"
+                  onClick={() => {
+                    onClose();
+                    onEdit(quotation);
+                  }}
+                >
+                  <i className="bi bi-pencil me-1"></i>
+                  {isMr ? 'संपादित करा' : 'Edit'}
+                </button>
+              )}
+              <button type="button" className="btn btn-sm btn-success" onClick={handleDownloadPdf}>
+                <i className="bi bi-file-earmark-arrow-down-fill me-1"></i>
+                {isMr ? 'कोटेशन डाउनलोड करा (PDF)' : 'Download Quotation'}
+              </button>
               <button type="button" className="btn btn-sm btn-primary" onClick={handlePrint}>
-                <i className="bi bi-printer-fill me-1"></i> {qa.print || 'Print / PDF'}
+                <i className="bi bi-printer-fill me-1"></i> {qa.print || (isMr ? 'प्रिंट' : 'Print')}
               </button>
               <button type="button" className="btn-close" onClick={onClose}></button>
             </div>
           </div>
 
           {/* Printable Letterhead Document Body */}
-          <div className="modal-body p-4 p-md-5 bg-white text-dark" id="quotation-print-area">
+          <div
+            className="modal-body p-4 p-md-5 bg-white text-dark"
+            id="quotation-print-area"
+            lang={isMr ? 'mr' : 'en'}
+          >
             {/* Letterhead Header */}
             <div className="d-flex justify-content-between align-items-start border-bottom pb-3 mb-4">
               <div>
@@ -68,8 +171,16 @@ const QuotationPreviewModal = ({ show, quotation, onClose }) => {
                     : 'Authentic Maharashtrian Taste & Royal Event Hospitality'}
                 </p>
                 <div className="extra-small text-secondary">
-                  <div>Plot 14, Ideal Colony, Kothrud, Pune - 411038</div>
-                  <div>Phone: +91 98220 00000 / +91 94230 11111 | Email: contact@aditicaterers.in</div>
+                  <div>
+                    {isMr
+                      ? 'वरूर बुद्रुक, शेवगाव - ४१४५०२, महाराष्ट्र'
+                      : 'Varur Budruk, Shevgaon - 414502, Maharashtra'}
+                  </div>
+                  <div>
+                    {isMr
+                      ? 'फोन: +91 99759 59391 / +91 99758 69391 | ईमेल: aditicaterershevgaon@gmail.com'
+                      : 'Phone: +91 99759 59391 / +91 99758 69391 | Email: aditicaterershevgaon@gmail.com'}
+                  </div>
                 </div>
               </div>
               <div className="text-end">
@@ -78,14 +189,11 @@ const QuotationPreviewModal = ({ show, quotation, onClose }) => {
                 </div>
                 <div className="fw-bold fs-5 text-primary">{quotation.quotationNumber}</div>
                 <div className="small text-muted">
-                  {isMr ? 'तारीख:' : 'Date:'}{' '}
-                  {quotation.issuedDate
-                    ? new Date(quotation.issuedDate).toLocaleDateString()
-                    : new Date().toLocaleDateString()}
+                  {isMr ? 'तारीख:' : 'Date:'} {formattedIssueDate}
                 </div>
-                {quotation.validUntilDate && (
+                {formattedValidUntil && (
                   <div className="small text-muted">
-                    {isMr ? 'वैधता:' : 'Valid Until:'} {quotation.validUntilDate}
+                    {isMr ? 'वैधता:' : 'Valid Until:'} {formattedValidUntil}
                   </div>
                 )}
               </div>
@@ -96,7 +204,7 @@ const QuotationPreviewModal = ({ show, quotation, onClose }) => {
               <div className="col-12 col-md-6 border-end-md">
                 <h6 className="fw-bold text-uppercase small text-primary mb-2">
                   <i className="bi bi-person me-1"></i>
-                  {isMr ? 'ग्राहक तपशील (Customer Details)' : 'Customer Details'}
+                  {isMr ? 'ग्राहक तपशील' : 'Customer Details'}
                 </h6>
                 <div className="fw-bold fs-6">{customer.name}</div>
                 <div className="small text-muted">
@@ -117,13 +225,14 @@ const QuotationPreviewModal = ({ show, quotation, onClose }) => {
               <div className="col-12 col-md-6 ps-md-4">
                 <h6 className="fw-bold text-uppercase small text-primary mb-2">
                   <i className="bi bi-calendar-check me-1"></i>
-                  {isMr ? 'कार्यक्रम तपशील (Event Details)' : 'Event Details'}
+                  {isMr ? 'कार्यक्रम तपशील' : 'Event Details'}
                 </h6>
                 <div className="small mb-1">
-                  <strong>{isMr ? 'कार्यक्रम:' : 'Event:'}</strong> {eventDetails.eventType || 'Event'}
+                  <strong>{isMr ? 'कार्यक्रम:' : 'Event:'}</strong>{' '}
+                  {eventDetails.eventType || (isMr ? 'कार्यक्रम' : 'Event')}
                 </div>
                 <div className="small mb-1">
-                  <strong>{isMr ? 'तारीख:' : 'Date:'}</strong> {eventDetails.eventDate || 'TBD'}
+                  <strong>{isMr ? 'तारीख:' : 'Date:'}</strong> {formattedEventDate}
                 </div>
                 <div className="small mb-1">
                   <strong>{isMr ? 'पाहुण्यांची संख्या:' : 'Guest Count:'}</strong>{' '}
@@ -133,8 +242,12 @@ const QuotationPreviewModal = ({ show, quotation, onClose }) => {
                   <strong>{isMr ? 'सेवा प्रकार:' : 'Service Type:'}</strong>{' '}
                   <span className="fw-bold">
                     {quotation.serviceType === 'with_material'
-                      ? isMr ? 'साहित्यासह (Full Catering)' : 'With Material (Full Catering)'
-                      : isMr ? 'साहित्याशिवाय (Labor Only)' : 'Without Material (Labor Only)'}
+                      ? isMr
+                        ? 'साहित्यासह (संपूर्ण केटरिंग)'
+                        : 'With Material (Full Catering)'
+                      : isMr
+                        ? 'साहित्याशिवाय (केवळ बनवणे व वाढणे)'
+                        : 'Without Material (Labor Only)'}
                   </span>
                 </div>
                 {eventDetails.venue && (
@@ -177,10 +290,12 @@ const QuotationPreviewModal = ({ show, quotation, onClose }) => {
                         <div className="extra-small text-muted">{item.description}</div>
                       )}
                     </td>
-                    <td>{item.unit || 'Plate'}</td>
+                    <td>{item.unit || (isMr ? 'प्लेट' : 'Plate')}</td>
                     <td className="text-end">{item.quantity}</td>
                     <td className="text-end">₹{(Number(item.rate) || 0).toLocaleString('en-IN')}</td>
-                    <td className="text-end fw-bold">₹{(Number(item.amount) || 0).toLocaleString('en-IN')}</td>
+                    <td className="text-end fw-bold">
+                      ₹{(Number(item.amount ?? item.lineTotal) || 0).toLocaleString('en-IN')}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -192,7 +307,7 @@ const QuotationPreviewModal = ({ show, quotation, onClose }) => {
                 <table className="table table-sm table-borderless">
                   <tbody>
                     <tr>
-                      <td className="text-muted">{isMr ? 'एकूण उप-रक्कम (Subtotal):' : 'Subtotal:'}</td>
+                      <td className="text-muted">{isMr ? 'एकूण उप-रक्कम:' : 'Subtotal:'}</td>
                       <td className="text-end fw-semibold">
                         ₹{(pricing.subtotal || 0).toLocaleString('en-IN')}
                       </td>
@@ -200,29 +315,31 @@ const QuotationPreviewModal = ({ show, quotation, onClose }) => {
                     {pricing.discount?.amount > 0 && (
                       <tr className="text-success">
                         <td>
-                          {isMr ? 'सवलत (Discount):' : 'Discount:'}
+                          {isMr ? 'सवलत:' : 'Discount:'}
                           {pricing.discount.reason && (
                             <div className="extra-small text-muted">{pricing.discount.reason}</div>
                           )}
                         </td>
-                        <td className="text-end">- ₹{(pricing.discount.amount).toLocaleString('en-IN')}</td>
+                        <td className="text-end">- ₹{pricing.discount.amount.toLocaleString('en-IN')}</td>
                       </tr>
                     )}
                     {pricing.additionalCharges?.map((ch, idx) => (
                       <tr key={idx}>
-                        <td className="text-muted">{ch.name}:</td>
+                        <td className="text-muted">{ch.label || ch.name}:</td>
                         <td className="text-end">+ ₹{(Number(ch.amount) || 0).toLocaleString('en-IN')}</td>
                       </tr>
                     ))}
                     {pricing.tax?.isTaxable && (
                       <tr>
-                        <td className="text-muted">GST ({pricing.tax.gstRate || 5}%):</td>
+                        <td className="text-muted">
+                          {isMr ? `जीएसटी (${pricing.tax.gstRate || 5}%):` : `GST (${pricing.tax.gstRate || 5}%):`}
+                        </td>
                         <td className="text-end">+ ₹{(pricing.tax.taxAmount || 0).toLocaleString('en-IN')}</td>
                       </tr>
                     )}
                     <tr className="border-top border-bottom border-2">
                       <td className="fw-bold fs-5" style={{ color: '#800020' }}>
-                        {isMr ? 'एकूण रक्कम (Grand Total):' : 'Grand Total:'}
+                        {isMr ? 'एकूण रक्कम:' : 'Grand Total:'}
                       </td>
                       <td className="text-end fw-bold fs-5" style={{ color: '#800020' }}>
                         ₹{(pricing.grandTotal || 0).toLocaleString('en-IN')}
@@ -231,7 +348,7 @@ const QuotationPreviewModal = ({ show, quotation, onClose }) => {
                     {pricing.pricePerPerson > 0 && (
                       <tr>
                         <td colSpan="2" className="text-end text-muted extra-small pt-1">
-                          ({isMr ? 'दर दरडोई:' : 'Per Person / Plate:'} ₹{pricing.pricePerPerson})
+                          ({isMr ? 'दर प्रति व्यक्ती:' : 'Per Person / Plate:'} ₹{pricing.pricePerPerson})
                         </td>
                       </tr>
                     )}
@@ -241,13 +358,13 @@ const QuotationPreviewModal = ({ show, quotation, onClose }) => {
             </div>
 
             {/* Terms and Conditions */}
-            {quotation.termsAndConditions && (
+            {resolvedTerms && (
               <div className="p-3 bg-light rounded border mb-3">
                 <h6 className="fw-bold small text-uppercase mb-2 text-dark">
-                  {isMr ? 'नियम आणि अटी (Terms & Conditions)' : 'Terms & Conditions'}
+                  {isMr ? 'नियम आणि अटी' : 'Terms & Conditions'}
                 </h6>
                 <div className="small text-muted" style={{ whiteSpace: 'pre-line' }}>
-                  {quotation.termsAndConditions}
+                  {resolvedTerms}
                 </div>
               </div>
             )}
@@ -256,7 +373,7 @@ const QuotationPreviewModal = ({ show, quotation, onClose }) => {
             {quotation.notes && (
               <div className="p-3 bg-light rounded border mb-4">
                 <h6 className="fw-bold small text-uppercase mb-1 text-dark">
-                  {isMr ? 'विशेष सूचना (Special Instructions)' : 'Special Instructions'}
+                  {isMr ? 'विशेष सूचना' : 'Special Instructions'}
                 </h6>
                 <p className="small text-muted mb-0">{quotation.notes}</p>
               </div>
@@ -265,24 +382,34 @@ const QuotationPreviewModal = ({ show, quotation, onClose }) => {
             {/* Signature & Seal Footer */}
             <div className="row pt-4 mt-4 border-top text-center">
               <div className="col-6">
-                <p className="extra-small text-muted mb-5">Customer Acceptance Signature</p>
+                <p className="extra-small text-muted mb-5">
+                  {isMr ? 'ग्राहकाची स्वाक्षरी' : 'Customer Acceptance Signature'}
+                </p>
                 <div className="border-top mx-auto w-50"></div>
                 <small className="text-muted">{customer.name}</small>
               </div>
               <div className="col-6">
-                <p className="extra-small text-muted mb-5">For Aditi Caterers (Authorized Signatory)</p>
+                <p className="extra-small text-muted mb-5">
+                  {isMr ? 'अदिती केटरर्ससाठी (अधिकृत स्वाक्षरी)' : 'For Aditi Caterers (Authorized Signatory)'}
+                </p>
                 <div className="border-top mx-auto w-50"></div>
-                <small className="text-muted">Aditi Caterers, Pune</small>
+                <small className="text-muted">
+                  {isMr ? 'अदिती केटरर्स, शेवगाव' : 'Aditi Caterers Shevgaon'}
+                </small>
               </div>
             </div>
           </div>
 
           <div className="modal-footer bg-light d-print-none">
             <button type="button" className="btn btn-secondary" onClick={onClose}>
-              Close
+              {isMr ? 'बंद करा' : 'Close'}
+            </button>
+            <button type="button" className="btn btn-success" onClick={handleDownloadPdf}>
+              <i className="bi bi-file-earmark-arrow-down-fill me-1"></i>
+              {isMr ? 'कोटेशन डाउनलोड करा (PDF)' : 'Download Quotation'}
             </button>
             <button type="button" className="btn btn-primary" onClick={handlePrint}>
-              <i className="bi bi-printer me-1"></i> {qa.print || 'Print Quotation'}
+              <i className="bi bi-printer me-1"></i> {qa.print || (isMr ? 'प्रिंट करा' : 'Print Quotation')}
             </button>
           </div>
         </div>

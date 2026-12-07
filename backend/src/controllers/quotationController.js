@@ -1,98 +1,63 @@
+const mongoose = require('mongoose');
 const Quotation = require('../models/Quotation');
+const QuotationResponse = require('../models/QuotationResponse');
 const Booking = require('../models/Booking');
+const AuditLog = require('../models/AuditLog');
+const { generateNextQuotationNumber } = require('../services/quotationNumberService');
+const { calculateTotals } = require('../services/quotationCalculationService');
 
-/**
- * Generate unique quotation number AC-QTN-YYYY-XXXX
- */
-async function generateNextQuotationNumber() {
-  const currentYear = new Date().getFullYear();
-  const prefix = `AC-QTN-${currentYear}-`;
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
-  const lastQuotation = await Quotation.findOne({
-    quotationNumber: new RegExp(`^${prefix}\\d{4}$`),
-  })
-    .sort({ quotationNumber: -1 })
-    .select('quotationNumber')
-    .lean();
-
-  let nextSequence = 1;
-  if (lastQuotation?.quotationNumber) {
-    const parts = lastQuotation.quotationNumber.split('-');
-    const lastSeq = parseInt(parts[parts.length - 1], 10);
-    if (!isNaN(lastSeq)) {
-      nextSequence = lastSeq + 1;
-    }
+async function logQuotationAudit({ adminId, action, targetId, previousValue = null, newValue = null, details = '' }) {
+  try {
+    await AuditLog.create({
+      admin: adminId || null,
+      action,
+      targetModel: 'Quotation',
+      targetId,
+      previousValue,
+      newValue,
+      details,
+    });
+  } catch (err) {
+    console.error('[AuditLog] Failed to record quotation audit:', err.message);
   }
-
-  const padded = String(nextSequence).padStart(4, '0');
-  return `${prefix}${padded}`;
 }
 
 /**
- * Helper to calculate consistent quotation totals
+ * GET /api/admin/quotations/stats
  */
-function calculateTotals(payload) {
-  const lineItems = (payload.lineItems || []).map((item) => {
-    const quantity = Math.max(0, parseFloat(item.quantity) || 0);
-    const rate = Math.max(0, parseFloat(item.rate) || 0);
-    const lineTotal = Math.round(quantity * rate * 100) / 100;
-    return {
-      name: (item.name || '').trim(),
-      description: (item.description || '').trim(),
-      category: item.category || 'food',
-      quantity,
-      unit: item.unit || 'per_person',
-      rate,
-      lineTotal,
-    };
-  });
+exports.getQuotationStats = async (req, res, next) => {
+  try {
+    const baseQuery = { isDeleted: { $ne: true } };
+    const [total, draft, issued, accepted, revision_requested, rejected, cancelled] = await Promise.all([
+      Quotation.countDocuments(baseQuery),
+      Quotation.countDocuments({ ...baseQuery, status: 'draft' }),
+      Quotation.countDocuments({ ...baseQuery, status: 'issued' }),
+      Quotation.countDocuments({ ...baseQuery, status: 'accepted' }),
+      Quotation.countDocuments({ ...baseQuery, status: 'revision_requested' }),
+      Quotation.countDocuments({ ...baseQuery, status: 'rejected' }),
+      Quotation.countDocuments({ ...baseQuery, status: 'cancelled' }),
+    ]);
 
-  const subtotal = lineItems.reduce((sum, item) => sum + item.lineTotal, 0);
-
-  // Discount calculation
-  let discountAmount = 0;
-  const discountType = payload.discount?.type || 'none';
-  const discountVal = Math.max(0, parseFloat(payload.discount?.value) || 0);
-
-  if (discountType === 'percentage') {
-    discountAmount = Math.round((subtotal * discountVal) / 100 * 100) / 100;
-  } else if (discountType === 'fixed') {
-    discountAmount = discountVal;
+    res.status(200).json({
+      success: true,
+      data: {
+        total,
+        draft,
+        issued,
+        accepted,
+        revision_requested,
+        rejected,
+        cancelled,
+      },
+    });
+  } catch (err) {
+    next(err);
   }
-  discountAmount = Math.min(discountAmount, subtotal);
-
-  // Additional charges
-  const additionalCharges = (payload.additionalCharges || []).map((ch) => ({
-    label: (ch.label || '').trim(),
-    amount: Math.max(0, parseFloat(ch.amount) || 0),
-  }));
-  const totalAdditional = additionalCharges.reduce((sum, ch) => sum + ch.amount, 0);
-
-  // Tax details
-  const taxRate = Math.max(0, parseFloat(payload.taxDetails?.rate) || 0);
-  const taxableAmount = Math.max(0, subtotal - discountAmount + totalAdditional);
-  const taxAmount = taxRate > 0 ? Math.round((taxableAmount * taxRate) / 100 * 100) / 100 : 0;
-
-  const grandTotal = Math.round((taxableAmount + taxAmount) * 100) / 100;
-
-  return {
-    lineItems,
-    subtotal,
-    discount: {
-      type: discountType,
-      value: discountVal,
-      amount: discountAmount,
-      reason: (payload.discount?.reason || '').trim(),
-    },
-    additionalCharges,
-    taxDetails: {
-      label: payload.taxDetails?.label || 'GST',
-      rate: taxRate,
-      amount: taxAmount,
-    },
-    grandTotal,
-  };
-}
+};
 
 /**
  * GET /api/admin/quotations
@@ -101,20 +66,35 @@ exports.getAdminQuotations = async (req, res, next) => {
   try {
     const {
       search = '',
-      statusFilter = 'all',
-      serviceTypeFilter = 'all',
-      sortBy = 'newest',
+      status,
+      statusFilter,
+      serviceType,
+      serviceTypeFilter,
+      sort,
+      sortBy,
+      fromDate,
+      toDate,
       page = 1,
-      limit = 10,
+      limit = 20,
     } = req.query;
 
-    const query = {};
+    const effectiveStatus = status || statusFilter || 'all';
+    const effectiveServiceType = serviceType || serviceTypeFilter || 'all';
+    const effectiveSort = sort || sortBy || 'newest';
 
-    if (statusFilter !== 'all') query.status = statusFilter;
-    if (serviceTypeFilter !== 'all') query.serviceType = serviceTypeFilter;
+    const query = { isDeleted: { $ne: true } };
+
+    if (effectiveStatus !== 'all') query.status = effectiveStatus;
+    if (effectiveServiceType !== 'all') query.serviceType = effectiveServiceType;
+
+    if (fromDate || toDate) {
+      query.createdAt = {};
+      if (fromDate) query.createdAt.$gte = new Date(fromDate);
+      if (toDate) query.createdAt.$lte = new Date(toDate);
+    }
 
     if (search && search.trim()) {
-      const q = new RegExp(search.trim(), 'i');
+      const q = new RegExp(escapeRegex(search.trim()), 'i');
       query.$or = [
         { quotationNumber: q },
         { 'customerSnapshot.name': q },
@@ -126,14 +106,16 @@ exports.getAdminQuotations = async (req, res, next) => {
     }
 
     let sortQuery = { createdAt: -1 };
-    if (sortBy === 'oldest') sortQuery = { createdAt: 1 };
-    else if (sortBy === 'amount_high') sortQuery = { grandTotal: -1 };
-    else if (sortBy === 'amount_low') sortQuery = { grandTotal: 1 };
-    else if (sortBy === 'event_date_asc') sortQuery = { 'eventSnapshot.eventDate': 1 };
-    else if (sortBy === 'event_date_desc') sortQuery = { 'eventSnapshot.eventDate': -1 };
+    if (effectiveSort === 'oldest') sortQuery = { createdAt: 1 };
+    else if (effectiveSort === 'quotation_asc') sortQuery = { quotationNumber: 1 };
+    else if (effectiveSort === 'quotation_desc') sortQuery = { quotationNumber: -1 };
+    else if (effectiveSort === 'amount_high' || effectiveSort === 'amount_desc') sortQuery = { grandTotal: -1 };
+    else if (effectiveSort === 'amount_low' || effectiveSort === 'amount_asc') sortQuery = { grandTotal: 1 };
+    else if (effectiveSort === 'event_date_asc') sortQuery = { 'eventSnapshot.eventDate': 1 };
+    else if (effectiveSort === 'event_date_desc') sortQuery = { 'eventSnapshot.eventDate': -1 };
 
-    const pageNum = parseInt(page, 10) || 1;
-    const limitNum = parseInt(limit, 10) || 10;
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
     const skip = (pageNum - 1) * limitNum;
 
     const [quotations, total] = await Promise.all([
@@ -141,44 +123,14 @@ exports.getAdminQuotations = async (req, res, next) => {
       Quotation.countDocuments(query),
     ]);
 
-    const [
-      draft,
-      issued,
-      accepted,
-      rejected,
-      revision_requested,
-      expired,
-      cancelled,
-    ] = await Promise.all([
-      Quotation.countDocuments({ status: 'draft' }),
-      Quotation.countDocuments({ status: 'issued' }),
-      Quotation.countDocuments({ status: 'accepted' }),
-      Quotation.countDocuments({ status: 'rejected' }),
-      Quotation.countDocuments({ status: 'revision_requested' }),
-      Quotation.countDocuments({ status: 'expired' }),
-      Quotation.countDocuments({ status: 'cancelled' }),
-    ]);
-
     res.status(200).json({
       success: true,
-      data: {
-        items: quotations,
-        pagination: {
-          total,
-          page: pageNum,
-          limit: limitNum,
-          totalPages: Math.ceil(total / limitNum) || 1,
-        },
-        counts: {
-          total,
-          draft,
-          issued,
-          accepted,
-          rejected,
-          revision_requested,
-          expired,
-          cancelled,
-        },
+      data: quotations,
+      pagination: {
+        total,
+        page: pageNum,
+        limit: limitNum,
+        totalPages: Math.ceil(total / limitNum) || 1,
       },
     });
   } catch (err) {
@@ -191,17 +143,82 @@ exports.getAdminQuotations = async (req, res, next) => {
  */
 exports.getQuotationById = async (req, res, next) => {
   try {
-    const quotation = await Quotation.findById(req.params.id)
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid quotation ID.' });
+    }
+
+    const quotation = await Quotation.findOne({ _id: req.params.id, isDeleted: { $ne: true } })
       .populate('parentQuotation', 'quotationNumber revisionNumber status grandTotal')
       .lean();
     if (!quotation) {
       return res.status(404).json({ success: false, message: 'Quotation not found.' });
     }
-    res.status(200).json({ success: true, data: quotation });
+
+    const responses = await QuotationResponse.find({ quotationId: quotation._id })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.status(200).json({
+      success: true,
+      data: {
+        ...quotation,
+        responseHistory: responses,
+      },
+    });
   } catch (err) {
     next(err);
   }
 };
+
+function normalizeQuotationInput(body = {}) {
+  const rawCustomer = body.customerSnapshot || body.customer || {};
+  const rawEvent = body.eventSnapshot || body.eventDetails || {};
+  const rawPricing = body.pricing || {};
+
+  const customerSnapshot = {
+    name: String(rawCustomer.name || '').trim(),
+    mobile: String(rawCustomer.mobile || rawCustomer.phone || '').trim(),
+    email: String(rawCustomer.email || '').trim(),
+    address: String(rawCustomer.address || '').trim(),
+  };
+
+  const eventSnapshot = {
+    eventType: String(rawEvent.eventType || 'Wedding Reception').trim(),
+    eventDate: rawEvent.eventDate ? new Date(rawEvent.eventDate) : null,
+    eventTime: String(rawEvent.eventTime || '').trim(),
+    venue: String(rawEvent.venue || '').trim(),
+    guestCount: Math.max(1, parseInt(rawEvent.guestCount, 10) || 1),
+  };
+
+  const rawDiscount = rawPricing.discount || body.discount || {};
+  const discount = {
+    type: rawDiscount.type || 'none',
+    value: Number(rawDiscount.value ?? rawDiscount.rate ?? rawDiscount.amount ?? 0) || 0,
+    reason: String(rawDiscount.reason || '').trim(),
+  };
+
+  const additionalCharges = rawPricing.additionalCharges || body.additionalCharges || [];
+
+  let taxDetails = body.taxDetails || {};
+  if (rawPricing.tax) {
+    taxDetails = {
+      label: 'GST',
+      rate: rawPricing.tax.isTaxable ? Number(rawPricing.tax.gstRate) || 0 : 0,
+    };
+  }
+
+  return {
+    customerSnapshot,
+    eventSnapshot,
+    totalsPayload: {
+      lineItems: body.lineItems || [],
+      discount,
+      additionalCharges,
+      taxDetails,
+    },
+    termsSnapshot: String(body.termsSnapshot ?? body.termsAndConditions ?? '').trim(),
+  };
+}
 
 /**
  * POST /api/admin/quotations
@@ -209,60 +226,52 @@ exports.getQuotationById = async (req, res, next) => {
 exports.createQuotation = async (req, res, next) => {
   try {
     const {
-      customerSnapshot,
-      eventSnapshot,
       serviceType,
       documentLanguage,
       notes,
-      termsSnapshot,
       validUntil,
       enquiryId,
       customerId,
     } = req.body;
 
-    if (!customerSnapshot?.name || !customerSnapshot?.mobile) {
+    const { customerSnapshot, eventSnapshot, totalsPayload, termsSnapshot } = normalizeQuotationInput(req.body);
+
+    if (!customerSnapshot.name || !customerSnapshot.mobile) {
       return res.status(400).json({
         success: false,
         message: 'Customer name and mobile number are required.',
       });
     }
 
-    if (!eventSnapshot?.eventType || !eventSnapshot?.eventDate || !eventSnapshot?.guestCount) {
-      return res.status(400).json({
-        success: false,
-        message: 'Event type, event date, and guest count are required.',
-      });
-    }
-
-    const totals = calculateTotals(req.body);
+    const totals = calculateTotals(totalsPayload);
     const quotationNumber = await generateNextQuotationNumber();
+    const adminId = req.admin?._id || req.user?.id || null;
 
     const quotation = await Quotation.create({
       quotationNumber,
       revisionNumber: 0,
       customer: customerId || null,
       enquiry: enquiryId || null,
-      customerSnapshot: {
-        name: customerSnapshot.name.trim(),
-        mobile: customerSnapshot.mobile.trim(),
-        email: (customerSnapshot.email || '').trim(),
-        address: (customerSnapshot.address || '').trim(),
-      },
-      eventSnapshot: {
-        eventType: eventSnapshot.eventType.trim(),
-        eventDate: new Date(eventSnapshot.eventDate),
-        eventTime: (eventSnapshot.eventTime || '').trim(),
-        venue: (eventSnapshot.venue || '').trim(),
-        guestCount: parseInt(eventSnapshot.guestCount, 10),
-      },
+      customerSnapshot,
+      eventSnapshot,
       serviceType: serviceType || 'with_material',
       documentLanguage: documentLanguage || 'en',
       ...totals,
       notes: (notes || '').trim(),
-      termsSnapshot: (termsSnapshot || '').trim(),
+      termsSnapshot,
       validUntil: validUntil ? new Date(validUntil) : null,
       status: 'draft',
       quotationDate: new Date(),
+      createdBy: adminId,
+      updatedBy: adminId,
+    });
+
+    await logQuotationAudit({
+      adminId,
+      action: 'quotation.create',
+      targetId: quotation._id,
+      newValue: { quotationNumber: quotation.quotationNumber, status: 'draft', grandTotal: quotation.grandTotal },
+      details: `Created draft quotation ${quotation.quotationNumber}`,
     });
 
     res.status(201).json({ success: true, data: quotation });
@@ -276,12 +285,18 @@ exports.createQuotation = async (req, res, next) => {
  */
 exports.createFromEnquiry = async (req, res, next) => {
   try {
-    const booking = await Booking.findById(req.params.enquiryId).lean();
+    const enquiryId = req.params.enquiryId || req.body.enquiryId;
+    if (!enquiryId || !mongoose.Types.ObjectId.isValid(enquiryId)) {
+      return res.status(400).json({ success: false, message: 'Valid enquiry ID is required.' });
+    }
+
+    const booking = await Booking.findById(enquiryId).lean();
     if (!booking) {
       return res.status(404).json({ success: false, message: 'Booking enquiry not found.' });
     }
 
     const quotationNumber = await generateNextQuotationNumber();
+    const adminId = req.admin?._id || req.user?.id || null;
 
     const customerSnapshot = {
       name: booking.customer?.name || '',
@@ -299,21 +314,7 @@ exports.createFromEnquiry = async (req, res, next) => {
     };
 
     const serviceType = booking.serviceType || 'with_material';
-
-    // Seed default line item based on guest count and package or service
-    const defaultLineItems = [
-      {
-        name: `${eventSnapshot.eventType.toUpperCase()} Catering Package`,
-        description: `Full catering service for ${eventSnapshot.guestCount} guests (${serviceType.replace('_', ' ')})`,
-        category: 'food',
-        quantity: eventSnapshot.guestCount,
-        unit: 'per_person',
-        rate: serviceType === 'with_material' ? 450 : 250,
-        lineTotal: eventSnapshot.guestCount * (serviceType === 'with_material' ? 450 : 250),
-      },
-    ];
-
-    const totals = calculateTotals({ lineItems: defaultLineItems });
+    const totals = calculateTotals({ lineItems: req.body.lineItems || [] });
 
     const quotation = await Quotation.create({
       quotationNumber,
@@ -328,6 +329,16 @@ exports.createFromEnquiry = async (req, res, next) => {
       notes: booking.specialRequests || '',
       status: 'draft',
       quotationDate: new Date(),
+      createdBy: adminId,
+      updatedBy: adminId,
+    });
+
+    await logQuotationAudit({
+      adminId,
+      action: 'quotation.create_from_enquiry',
+      targetId: quotation._id,
+      newValue: { quotationNumber: quotation.quotationNumber, enquiryId: booking._id },
+      details: `Created draft quotation ${quotation.quotationNumber} from enquiry`,
     });
 
     res.status(201).json({ success: true, data: quotation });
@@ -341,60 +352,64 @@ exports.createFromEnquiry = async (req, res, next) => {
  */
 exports.updateQuotation = async (req, res, next) => {
   try {
-    const quotation = await Quotation.findById(req.params.id);
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid quotation ID.' });
+    }
+
+    const quotation = await Quotation.findOne({ _id: req.params.id, isDeleted: { $ne: true } });
     if (!quotation) {
       return res.status(404).json({ success: false, message: 'Quotation not found.' });
     }
 
-    // Issued / final quotations are locked from direct modification; must create revision
-    if (quotation.status !== 'draft') {
-      return res.status(400).json({
-        success: false,
-        message: `Cannot edit quotation in '${quotation.status}' status. Please create a revised quotation instead.`,
-      });
-    }
-
     const {
-      customerSnapshot,
-      eventSnapshot,
       serviceType,
       documentLanguage,
       notes,
-      termsSnapshot,
       validUntil,
     } = req.body;
 
-    if (customerSnapshot) {
-      if (customerSnapshot.name) quotation.customerSnapshot.name = customerSnapshot.name.trim();
-      if (customerSnapshot.mobile) quotation.customerSnapshot.mobile = customerSnapshot.mobile.trim();
-      if (customerSnapshot.email !== undefined) quotation.customerSnapshot.email = customerSnapshot.email.trim();
-      if (customerSnapshot.address !== undefined) quotation.customerSnapshot.address = customerSnapshot.address.trim();
-    }
+    const { customerSnapshot, eventSnapshot, totalsPayload, termsSnapshot } = normalizeQuotationInput(req.body);
 
-    if (eventSnapshot) {
-      if (eventSnapshot.eventType) quotation.eventSnapshot.eventType = eventSnapshot.eventType.trim();
-      if (eventSnapshot.eventDate) quotation.eventSnapshot.eventDate = new Date(eventSnapshot.eventDate);
-      if (eventSnapshot.eventTime !== undefined) quotation.eventSnapshot.eventTime = eventSnapshot.eventTime.trim();
-      if (eventSnapshot.venue !== undefined) quotation.eventSnapshot.venue = eventSnapshot.venue.trim();
-      if (eventSnapshot.guestCount) quotation.eventSnapshot.guestCount = parseInt(eventSnapshot.guestCount, 10);
+    if (customerSnapshot.name) quotation.customerSnapshot.name = customerSnapshot.name;
+    if (customerSnapshot.mobile) quotation.customerSnapshot.mobile = customerSnapshot.mobile;
+    quotation.customerSnapshot.email = customerSnapshot.email;
+    quotation.customerSnapshot.address = customerSnapshot.address;
+
+    if (eventSnapshot.eventType) quotation.eventSnapshot.eventType = eventSnapshot.eventType;
+    if (req.body.eventSnapshot?.eventDate !== undefined || req.body.eventDetails?.eventDate !== undefined) {
+      quotation.eventSnapshot.eventDate = eventSnapshot.eventDate;
     }
+    quotation.eventSnapshot.eventTime = eventSnapshot.eventTime;
+    quotation.eventSnapshot.venue = eventSnapshot.venue;
+    quotation.eventSnapshot.guestCount = eventSnapshot.guestCount;
 
     if (serviceType) quotation.serviceType = serviceType;
     if (documentLanguage) quotation.documentLanguage = documentLanguage;
     if (notes !== undefined) quotation.notes = notes.trim();
-    if (termsSnapshot !== undefined) quotation.termsSnapshot = termsSnapshot.trim();
+    if (req.body.termsSnapshot !== undefined || req.body.termsAndConditions !== undefined) {
+      quotation.termsSnapshot = termsSnapshot;
+    }
     if (validUntil !== undefined) quotation.validUntil = validUntil ? new Date(validUntil) : null;
 
-    // Recalculate totals
-    const totals = calculateTotals(req.body);
+    const totals = calculateTotals(totalsPayload);
     quotation.lineItems = totals.lineItems;
     quotation.subtotal = totals.subtotal;
     quotation.discount = totals.discount;
     quotation.additionalCharges = totals.additionalCharges;
     quotation.taxDetails = totals.taxDetails;
     quotation.grandTotal = totals.grandTotal;
+    quotation.updatedBy = req.admin?._id || req.user?.id || null;
 
     await quotation.save();
+
+    await logQuotationAudit({
+      adminId: quotation.updatedBy,
+      action: 'quotation.update',
+      targetId: quotation._id,
+      newValue: { grandTotal: quotation.grandTotal },
+      details: `Updated draft quotation ${quotation.quotationNumber}`,
+    });
+
     res.status(200).json({ success: true, data: quotation });
   } catch (err) {
     next(err);
@@ -402,11 +417,15 @@ exports.updateQuotation = async (req, res, next) => {
 };
 
 /**
- * POST /api/admin/quotations/:id/issue
+ * PATCH /api/admin/quotations/:id/issue
  */
 exports.issueQuotation = async (req, res, next) => {
   try {
-    const quotation = await Quotation.findById(req.params.id);
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid quotation ID.' });
+    }
+
+    const quotation = await Quotation.findOne({ _id: req.params.id, isDeleted: { $ne: true } });
     if (!quotation) {
       return res.status(404).json({ success: false, message: 'Quotation not found.' });
     }
@@ -414,7 +433,8 @@ exports.issueQuotation = async (req, res, next) => {
     if (quotation.status !== 'draft') {
       return res.status(400).json({
         success: false,
-        message: `Quotation is already in '${quotation.status}' status.`,
+        code: 'INVALID_QUOTATION_TRANSITION',
+        message: `Quotation cannot be issued in '${quotation.status}' status.`,
       });
     }
 
@@ -425,17 +445,50 @@ exports.issueQuotation = async (req, res, next) => {
       });
     }
 
-    // Default valid until: 15 days from issue date if not set
+    const adminId = req.admin?._id || req.user?.id || null;
     const issueDate = new Date();
-    const defaultValidUntil = new Date(issueDate.getTime() + 15 * 24 * 60 * 60 * 1000);
+
+    if (req.body.language) quotation.documentLanguage = req.body.language;
+    const validUntilInput = req.body.validUntil || req.body.validUntilDate;
+    if (validUntilInput) quotation.validUntil = new Date(validUntilInput);
+    if (req.body.notes !== undefined) quotation.notes = String(req.body.notes).trim();
 
     quotation.status = 'issued';
     quotation.issuedAt = issueDate;
-    if (!quotation.validUntil) {
-      quotation.validUntil = defaultValidUntil;
-    }
+    quotation.issuedBy = adminId;
+    quotation.updatedBy = adminId;
+
+    // Preserve immutable issued snapshot
+    quotation.issuedSnapshot = {
+      quotationNumber: quotation.quotationNumber,
+      revisionNumber: quotation.revisionNumber,
+      customerSnapshot: quotation.customerSnapshot,
+      eventSnapshot: quotation.eventSnapshot,
+      serviceType: quotation.serviceType,
+      documentLanguage: quotation.documentLanguage,
+      lineItems: quotation.lineItems,
+      subtotal: quotation.subtotal,
+      discount: quotation.discount,
+      additionalCharges: quotation.additionalCharges,
+      taxDetails: quotation.taxDetails,
+      grandTotal: quotation.grandTotal,
+      notes: quotation.notes,
+      termsSnapshot: quotation.termsSnapshot,
+      validUntil: quotation.validUntil,
+      issuedAt: issueDate,
+    };
 
     await quotation.save();
+
+    await logQuotationAudit({
+      adminId,
+      action: 'quotation.issue',
+      targetId: quotation._id,
+      previousValue: { status: 'draft' },
+      newValue: { status: 'issued', issuedAt: issueDate, grandTotal: quotation.grandTotal },
+      details: `Issued quotation ${quotation.quotationNumber}`,
+    });
+
     res.status(200).json({ success: true, data: quotation, message: 'Quotation issued successfully.' });
   } catch (err) {
     next(err);
@@ -443,17 +496,33 @@ exports.issueQuotation = async (req, res, next) => {
 };
 
 /**
- * POST /api/admin/quotations/:id/revisions
+ * POST /api/admin/quotations/:id/revisions (and /:id/revision)
  */
 exports.createRevision = async (req, res, next) => {
   try {
-    const parent = await Quotation.findById(req.params.id);
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid quotation ID.' });
+    }
+
+    const parent = await Quotation.findOne({ _id: req.params.id, isDeleted: { $ne: true } });
     if (!parent) {
       return res.status(404).json({ success: false, message: 'Parent quotation not found.' });
     }
 
-    // Mark previous quotation as superseded
+    if (!['issued', 'revision_requested'].includes(parent.status)) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_QUOTATION_TRANSITION',
+        message: `Cannot create revision from '${parent.status}' status.`,
+      });
+    }
+
+    const adminId = req.admin?._id || req.user?.id || null;
+    const reason = String(req.body?.reason || req.body?.revisionNotes || '').trim();
+
+    // Mark previous quotation as superseded while preserving its issuedSnapshot
     parent.status = 'superseded';
+    parent.updatedBy = adminId;
     await parent.save();
 
     const nextRevisionNum = (parent.revisionNumber || 0) + 1;
@@ -464,6 +533,7 @@ exports.createRevision = async (req, res, next) => {
       quotationNumber: newQuotationNumber,
       revisionNumber: nextRevisionNum,
       parentQuotation: parent._id,
+      revisionReason: reason,
       customer: parent.customer,
       enquiry: parent.enquiry,
       customerSnapshot: parent.customerSnapshot,
@@ -481,6 +551,17 @@ exports.createRevision = async (req, res, next) => {
       validUntil: null,
       status: 'draft',
       quotationDate: new Date(),
+      createdBy: adminId,
+      updatedBy: adminId,
+    });
+
+    await logQuotationAudit({
+      adminId,
+      action: 'quotation.revise',
+      targetId: newRevision._id,
+      previousValue: { parentId: parent._id, parentNumber: parent.quotationNumber },
+      newValue: { quotationNumber: newQuotationNumber, revisionNumber: nextRevisionNum },
+      details: reason || `Created revision ${nextRevisionNum} from ${parent.quotationNumber}`,
     });
 
     res.status(201).json({
@@ -498,24 +579,54 @@ exports.createRevision = async (req, res, next) => {
  */
 exports.updateQuotationStatus = async (req, res, next) => {
   try {
-    const { status } = req.body;
-    const allowed = ['cancelled', 'expired'];
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid quotation ID.' });
+    }
+
+    const { status, reason = '', notes = '' } = req.body;
+    const allowed = ['draft', 'issued', 'accepted', 'rejected', 'revision_requested', 'expired', 'cancelled'];
     if (!allowed.includes(status)) {
       return res.status(400).json({
         success: false,
-        message: `Status must be one of: ${allowed.join(', ')}. Use dedicated response endpoint for customer replies.`,
+        code: 'INVALID_QUOTATION_TRANSITION',
+        message: `Status must be one of: ${allowed.join(', ')}.`,
       });
     }
 
-    const quotation = await Quotation.findByIdAndUpdate(
-      req.params.id,
-      { status },
-      { new: true }
-    ).lean();
-
+    const quotation = await Quotation.findOne({ _id: req.params.id, isDeleted: { $ne: true } });
     if (!quotation) {
       return res.status(404).json({ success: false, message: 'Quotation not found.' });
     }
+
+    const prevStatus = quotation.status;
+    const adminId = req.admin?._id || req.user?.id || null;
+    const now = new Date();
+
+    quotation.status = status;
+    quotation.updatedBy = adminId;
+    if (status === 'issued' && !quotation.issuedAt) {
+      quotation.issuedAt = now;
+      quotation.issuedBy = adminId;
+    }
+    if (status === 'cancelled') {
+      quotation.cancelledAt = now;
+      quotation.cancellationReason = String(reason || notes || '').trim();
+    }
+    if (['accepted', 'rejected', 'revision_requested'].includes(status)) {
+      quotation.responseDate = now;
+      if (notes || reason) quotation.responseNotes = String(notes || reason).trim();
+    }
+
+    await quotation.save();
+
+    await logQuotationAudit({
+      adminId,
+      action: `quotation.${status}`,
+      targetId: quotation._id,
+      previousValue: { status: prevStatus },
+      newValue: { status },
+      details: quotation.cancellationReason || `Updated status to ${status}`,
+    });
 
     res.status(200).json({ success: true, data: quotation });
   } catch (err) {
@@ -528,26 +639,76 @@ exports.updateQuotationStatus = async (req, res, next) => {
  */
 exports.recordCustomerResponse = async (req, res, next) => {
   try {
-    const { response, responseNotes } = req.body;
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid quotation ID.' });
+    }
+
+    const responseStatus = req.body.status || req.body.response;
+    const notes = req.body.notes ?? req.body.responseNotes ?? '';
+    const source = req.body.source || 'other';
+
     const validResponses = ['accepted', 'rejected', 'revision_requested'];
-    if (!validResponses.includes(response)) {
+    if (!validResponses.includes(responseStatus)) {
       return res.status(400).json({
         success: false,
-        message: `Response must be one of: ${validResponses.join(', ')}`,
+        message: `Response status must be one of: ${validResponses.join(', ')}`,
       });
     }
 
-    const quotation = await Quotation.findById(req.params.id);
+    const quotation = await Quotation.findOne({ _id: req.params.id, isDeleted: { $ne: true } });
     if (!quotation) {
       return res.status(404).json({ success: false, message: 'Quotation not found.' });
     }
 
-    quotation.status = response;
-    quotation.responseDate = new Date();
-    quotation.responseNotes = (responseNotes || '').trim();
+    if (quotation.status !== 'issued') {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_QUOTATION_TRANSITION',
+        message: `Customer responses can only be recorded for issued quotations (current status: '${quotation.status}').`,
+      });
+    }
+
+    const adminId = req.admin?._id || req.user?.id || null;
+    const now = new Date();
+
+    const responseRecord = await QuotationResponse.create({
+      quotationId: quotation._id,
+      revisionNumber: quotation.revisionNumber || 0,
+      status: responseStatus,
+      notes: String(notes).trim(),
+      source,
+      respondedAt: now,
+      recordedBy: adminId,
+    });
+
+    quotation.status = responseStatus;
+    quotation.responseDate = now;
+    quotation.responseNotes = String(notes).trim();
+    quotation.updatedBy = adminId;
 
     await quotation.save();
-    res.status(200).json({ success: true, data: quotation, message: 'Customer response recorded.' });
+
+    await logQuotationAudit({
+      adminId,
+      action: 'quotation.customer_response',
+      targetId: quotation._id,
+      previousValue: { status: 'issued' },
+      newValue: { status: responseStatus, responseId: responseRecord._id },
+      details: String(notes).trim() || `Recorded customer response: ${responseStatus}`,
+    });
+
+    const responseHistory = await QuotationResponse.find({ quotationId: quotation._id })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.status(200).json({
+      success: true,
+      data: {
+        ...quotation.toObject(),
+        responseHistory,
+      },
+      message: 'Customer response recorded.',
+    });
   } catch (err) {
     next(err);
   }
@@ -558,20 +719,29 @@ exports.recordCustomerResponse = async (req, res, next) => {
  */
 exports.deleteQuotation = async (req, res, next) => {
   try {
-    const quotation = await Quotation.findById(req.params.id);
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid quotation ID.' });
+    }
+
+    const quotation = await Quotation.findOne({ _id: req.params.id, isDeleted: { $ne: true } });
     if (!quotation) {
       return res.status(404).json({ success: false, message: 'Quotation not found.' });
     }
 
-    if (quotation.status !== 'draft') {
-      return res.status(400).json({
-        success: false,
-        message: 'Only Draft quotations can be deleted. Please cancel issued quotations instead.',
-      });
-    }
+    const adminId = req.admin?._id || req.user?.id || null;
+    await QuotationResponse.deleteMany({ quotationId: quotation._id });
+    await Quotation.findByIdAndDelete(quotation._id);
 
-    await Quotation.findByIdAndDelete(req.params.id);
-    res.status(200).json({ success: true, message: 'Draft quotation deleted successfully.' });
+    await logQuotationAudit({
+      adminId,
+      action: 'quotation.delete',
+      targetId: quotation._id,
+      previousValue: { status: quotation.status, quotationNumber: quotation.quotationNumber },
+      newValue: { deleted: true },
+      details: `Permanently deleted quotation ${quotation.quotationNumber}`,
+    });
+
+    res.status(200).json({ success: true, message: 'Quotation deleted permanently.' });
   } catch (err) {
     next(err);
   }

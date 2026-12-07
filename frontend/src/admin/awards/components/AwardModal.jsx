@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import ImageUrlUploadField from '../../components/ImageUrlUploadField';
 import { AWARD_CATEGORIES } from '../../../services/awardAdminService';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -238,35 +239,13 @@ export default function AwardModal({ isOpen, initialData, onClose, onSave }) {
                 {/* Tab: Award Details */}
                 {activeTab === 'details' && (
                   <div>
-                    <div className="mb-3">
-                      <label className="form-label fw-semibold">Award / Certificate Image URL</label>
-                      <input
-                        type="url"
-                        className="form-control"
-                        placeholder="https://example.com/award-certificate.jpg"
-                        value={form.imageUrl}
-                        onChange={(e) => handleChange('imageUrl', e.target.value)}
-                      />
-                      <div className="form-text text-muted">
-                        Paste a URL for the award trophy photo or certificate image.
-                      </div>
-                      {form.imageUrl && (
-                        <div className="mt-2">
-                          <div
-                            className="border rounded-3 overflow-hidden bg-light d-inline-block"
-                            style={{ maxWidth: '200px', maxHeight: '140px' }}
-                          >
-                            <img
-                              src={form.imageUrl}
-                              alt="Award preview"
-                              className="d-block object-fit-contain"
-                              style={{ maxWidth: '200px', maxHeight: '140px' }}
-                              onError={(e) => { e.target.style.display = 'none'; }}
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                    <ImageUrlUploadField
+                      label="Award / Certificate Image URL"
+                      value={form.imageUrl}
+                      placeholder="https://example.com/award-certificate.jpg"
+                      helperText="Paste a URL or upload a photo for the award trophy or certificate."
+                      onChangeUrl={(url) => handleChange('imageUrl', url)}
+                    />
 
                     <div className="row g-3">
                       <div className="col-md-12">

@@ -93,9 +93,55 @@ function calculatePricing({ lineItems = [], discount = {}, additionalCharges = [
 
 function mapBackendQuotation(item) {
   if (!item) return item;
+  const guestCount = item.eventSnapshot?.guestCount || item.eventDetails?.guestCount || 1;
+  const grandTotal = Number(item.grandTotal ?? item.pricing?.grandTotal ?? 0);
+  const taxAmount = Number(item.taxDetails?.amount ?? item.pricing?.tax?.taxAmount ?? 0);
+  const taxRate = Number(item.taxDetails?.rate ?? item.pricing?.tax?.gstRate ?? 0);
+
   return {
     ...item,
     id: item._id || item.id,
+    customer: item.customer && item.customer.name
+      ? item.customer
+      : {
+          name: item.customerSnapshot?.name || '',
+          phone: item.customerSnapshot?.mobile || '',
+          email: item.customerSnapshot?.email || '',
+          address: item.customerSnapshot?.address || '',
+        },
+    eventDetails: item.eventDetails || {
+      eventType: item.eventSnapshot?.eventType || '',
+      eventDate: item.eventSnapshot?.eventDate ? String(item.eventSnapshot.eventDate).split('T')[0] : '',
+      eventTime: item.eventSnapshot?.eventTime || '',
+      venue: item.eventSnapshot?.venue || '',
+      guestCount,
+    },
+    lineItems: (item.lineItems || []).map((li) => ({
+      ...li,
+      id: li._id || li.id,
+      amount: li.amount ?? li.lineTotal ?? 0,
+    })),
+    pricing: item.pricing || {
+      subtotal: item.subtotal || 0,
+      discount: {
+        type: item.discount?.type || 'none',
+        rate: item.discount?.value || 0,
+        amount: item.discount?.amount || 0,
+        reason: item.discount?.reason || '',
+      },
+      additionalCharges: item.additionalCharges || [],
+      additionalChargesTotal: (item.additionalCharges || []).reduce((s, c) => s + (Number(c.amount) || 0), 0),
+      tax: {
+        isTaxable: taxRate > 0,
+        gstRate: taxRate,
+        cgst: Number((taxAmount / 2).toFixed(2)),
+        sgst: Number((taxAmount / 2).toFixed(2)),
+        taxAmount,
+      },
+      grandTotal,
+      pricePerPerson: guestCount > 0 ? Number((grandTotal / guestCount).toFixed(2)) : grandTotal,
+    },
+    termsAndConditions: item.termsAndConditions ?? item.termsSnapshot ?? '',
   };
 }
 
@@ -112,6 +158,14 @@ export const quotationAdminService = {
       };
     }
     return { success: true, data: [], count: 0, total: 0 };
+  },
+
+  async getQuotationStats() {
+    const res = await api.get('/admin/quotations/stats');
+    if (res.data?.data) {
+      return res.data.data;
+    }
+    return { total: 0, draft: 0, issued: 0, accepted: 0, revision_requested: 0 };
   },
 
   async getQuotationById(id) {

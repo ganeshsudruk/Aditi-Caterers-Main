@@ -1,28 +1,39 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../../context/LanguageContext';
+import { usePublicSettings } from '../../../context/PublicSettingsContext';
 import heroImg from '../../../assets/hero.png';
 
 export default function HeroSection({ data }) {
   const { t, language } = useLanguage();
+  const { settings, pickLocalized, resolveMediaUrl } = usePublicSettings();
   const heroContent = data?.hero || {};
 
-  // Resolve dynamic title & description with respect to selected language
+  // Resolve dynamic title, description, and image from Website Settings first, then homeService, then locale
   const heroTitle =
+    pickLocalized(settings?.homepage?.heroTitle, language, '') ||
     (language === 'mr' ? heroContent.title_mr : heroContent.title_en) ||
     heroContent[language]?.title ||
     t.home?.hero?.title;
 
   const heroDescription =
+    pickLocalized(settings?.homepage?.heroSubtitle, language, '') ||
     (language === 'mr' ? heroContent.description_mr : heroContent.description_en) ||
     heroContent[language]?.description ||
     t.home?.hero?.description;
+
+  const resolvedHeroImage =
+    (settings?.homepage?.heroImageUrl ? resolveMediaUrl(settings.homepage.heroImageUrl) : '') ||
+    heroContent.image ||
+    heroImg;
+
+  const rawPhone = settings?.contact?.primaryPhone || '+91 9975959391';
 
   return (
     <section className="ac-hero-section position-relative" aria-label="Hero">
       {/* Background with overlay */}
       <div className="ac-hero-bg-container">
         <img
-          src={heroContent.image || heroImg}
+          src={resolvedHeroImage}
           alt={heroTitle}
           className="ac-hero-bg-img"
           onError={(e) => {
@@ -84,7 +95,7 @@ export default function HeroSection({ data }) {
               </div>
               <div className="d-flex align-items-center gap-2">
                 <i className="bi bi-telephone-fill text-warning" />
-                <span>+91 9975959391</span>
+                <span>{rawPhone}</span>
               </div>
             </div>
 

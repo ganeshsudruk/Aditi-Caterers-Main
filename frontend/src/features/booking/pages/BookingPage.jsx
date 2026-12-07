@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../../../context/LanguageContext';
+import { usePublicSettings } from '../../../context/PublicSettingsContext';
 import { getAllPackages } from '../../../services/packageService';
 
 import '../styles/booking.css';
@@ -13,6 +14,7 @@ import BookingAssistance from '../components/BookingAssistance';
 
 export default function BookingPage() {
   const { language, t } = useLanguage();
+  const { settings } = usePublicSettings();
   const [searchParams] = useSearchParams();
 
   // Query parameters prefill
@@ -138,7 +140,24 @@ export default function BookingPage() {
         aria-label="Event Catering Booking"
       >
         <div className="container-xl">
-          {submittedData ? (
+          {settings?.enquiry?.enabled === false ? (
+            <div className="ac-booking-container">
+              <div className="alert alert-info text-center p-4 rounded-4 shadow-sm">
+                <i className="bi bi-info-circle-fill fs-3 d-block mb-2"></i>
+                <h5 className="fw-bold mb-2">
+                  {language === 'mr'
+                    ? 'ऑनलाइन बुकिंग फॉर्म तात्पुरता बंद आहे'
+                    : 'Online Booking Form Temporarily Paused'}
+                </h5>
+                <p className="mb-0 small">
+                  {language === 'mr'
+                    ? 'कृपया थेट फोन किंवा व्हॉट्सॲपद्वारे आमच्याशी संपर्क साधा.'
+                    : 'Please contact us directly via phone or WhatsApp below.'}
+                </p>
+              </div>
+              <BookingAssistance />
+            </div>
+          ) : submittedData ? (
             <BookingSuccess
               enquiryData={submittedData}
               onResetForm={handleResetForm}

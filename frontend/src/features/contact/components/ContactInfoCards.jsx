@@ -1,15 +1,28 @@
 import { useLanguage } from '../../../context/LanguageContext';
+import { usePublicSettings } from '../../../context/PublicSettingsContext';
 
 export default function ContactInfoCards() {
   const { language, t } = useLanguage();
+  const { settings, pickLocalized } = usePublicSettings();
   const info = t.contactPage?.info || {};
+
+  const rawPhone = settings?.contact?.primaryPhone || info.phoneVal || '+91 9975959391';
+  const telDigits = rawPhone.replace(/[^+\d]/g, '');
+  const rawWhatsapp = settings?.contact?.whatsappNumber || info.whatsappVal || rawPhone;
+  const waDigits = rawWhatsapp.replace(/\D/g, '');
+  const businessAddress = pickLocalized(settings?.business?.address, language, info.locationVal || 'Maharashtra State');
+  const subtitle = pickLocalized(
+    settings?.contact?.contactMessage,
+    language,
+    info.subtitle || 'Reach out directly via phone or WhatsApp, or submit the catering enquiry form below.'
+  );
 
   const waMessage =
     language === 'mr'
       ? 'नमस्कार अदिती केटरर्स, मला माझ्या कार्यक्रमासाठी केटरिंग सेवेबद्दल विचारणा करायची आहे.'
       : 'Hello Aditi Caterers, I would like to enquire about catering services for my event.';
 
-  const waUrl = `https://wa.me/919975959391?text=${encodeURIComponent(waMessage)}`;
+  const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(waMessage)}`;
 
   return (
     <section className="mb-5" aria-labelledby="contact-info-title">
@@ -17,10 +30,7 @@ export default function ContactInfoCards() {
         <h2 id="contact-info-title" className="h3 fw-bold text-dark mb-2">
           {info.title || 'Get in Touch'}
         </h2>
-        <p className="text-muted mb-0">
-          {info.subtitle ||
-            'Reach out directly via phone or WhatsApp, or submit the catering enquiry form below.'}
-        </p>
+        <p className="text-muted mb-0">{subtitle}</p>
       </div>
 
       <div className="row g-4">
@@ -33,18 +43,18 @@ export default function ContactInfoCards() {
             <h3 className="ac-contact-card-title">{info.phoneLabel || 'Phone Call'}</h3>
             <div className="ac-contact-card-value">
               <a
-                href="tel:+919975959391"
+                href={`tel:${telDigits}`}
                 className="text-decoration-none text-reset"
-                aria-label={`Call ${info.phoneVal || '+91 9975959391'}`}
+                aria-label={`Call ${rawPhone}`}
               >
-                {info.phoneVal || '+91 9975959391'}
+                {rawPhone}
               </a>
             </div>
             <p className="ac-contact-card-desc">
               {info.phoneNote || 'Available 7 days a week for enquiries'}
             </p>
             <a
-              href="tel:+919975959391"
+              href={`tel:${telDigits}`}
               className="ac-btn-contact-action ac-btn-phone"
               aria-label="Call Aditi Caterers directly"
             >
@@ -61,7 +71,7 @@ export default function ContactInfoCards() {
               <i className="bi bi-whatsapp"></i>
             </div>
             <h3 className="ac-contact-card-title">{info.whatsappLabel || 'WhatsApp Chat'}</h3>
-            <div className="ac-contact-card-value">{info.whatsappVal || '+91 9975959391'}</div>
+            <div className="ac-contact-card-value">{rawWhatsapp}</div>
             <p className="ac-contact-card-desc">
               {info.whatsappNote || 'Quick responses for event enquiries'}
             </p>
@@ -87,9 +97,7 @@ export default function ContactInfoCards() {
             <h3 className="ac-contact-card-title">
               {info.locationLabel || 'Service Coverage Area'}
             </h3>
-            <div className="ac-contact-card-value text-dark">
-              {info.locationVal || 'Maharashtra State'}
-            </div>
+            <div className="ac-contact-card-value text-dark">{businessAddress}</div>
             <p className="ac-contact-card-desc">
               {info.locationNote || 'Serving Pune, Satara, and surrounding districts'}
             </p>

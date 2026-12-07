@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import ImageUrlUploadField from '../../components/ImageUrlUploadField';
 import { useAdminLanguage } from '../../../context/useAdminLanguage';
 import { defaultGalleryCategories } from '../../../services/galleryService';
 
@@ -289,21 +290,14 @@ export default function GalleryModal({ isOpen, initialData, onClose, onSave }) {
                 {/* Tab: Settings */}
                 {activeTab === 'settings' && (
                   <div>
-                    <div className="mb-3">
-                      <label className="form-label fw-semibold">
-                        Image URL <span className="text-danger">*</span>
-                      </label>
-                      <input
-                        type="url"
-                        className={`form-control ${errors.imageUrl ? 'is-invalid' : ''}`}
-                        placeholder="https://images.unsplash.com/..."
-                        value={form.imageUrl}
-                        onChange={(e) => handleChange('imageUrl', e.target.value)}
-                      />
-                      {errors.imageUrl && (
-                        <div className="invalid-feedback">{errors.imageUrl}</div>
-                      )}
-                    </div>
+                    <ImageUrlUploadField
+                      label="Image URL"
+                      required
+                      value={form.imageUrl}
+                      placeholder="https://images.unsplash.com/..."
+                      error={errors.imageUrl}
+                      onChangeUrl={(url) => handleChange('imageUrl', url)}
+                    />
 
                     <div className="row g-3">
                       <div className="col-md-6">

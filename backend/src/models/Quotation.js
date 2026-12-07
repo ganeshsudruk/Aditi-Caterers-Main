@@ -37,7 +37,7 @@ const quotationSchema = new mongoose.Schema(
     },
     eventSnapshot: {
       eventType: { type: String, required: true, trim: true },
-      eventDate: { type: Date, required: true },
+      eventDate: { type: Date, default: null },
       eventTime: { type: String, trim: true, default: '' },
       venue: { type: String, trim: true, default: '' },
       guestCount: { type: Number, required: true, min: 1 },
@@ -145,6 +145,38 @@ const quotationSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: '',
+    },
+    issuedSnapshot: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
+    revisionReason: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    cancelledAt: {
+      type: Date,
+      default: null,
+    },
+    cancellationReason: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    isDeleted: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+    deletedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null,
     },
     issuedBy: {
       type: mongoose.Schema.Types.ObjectId,

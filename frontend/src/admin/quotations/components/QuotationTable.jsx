@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAdminLanguage } from '../../../context/useAdminLanguage';
 import { QUOTATION_STATUSES } from '../../../services/quotationAdminService';
 
@@ -7,15 +7,24 @@ const QuotationTable = ({
   loading,
   onPreview,
   onEdit,
-  onIssue,
-  onCreateRevision,
-  onRecordResponse,
-  onCancel,
+  onStatusChange,
   onDelete
 }) => {
   const { adminLang, at } = useAdminLanguage();
   const currentLang = adminLang === 'mr' ? 'mr' : 'en';
   const qa = at.quotationAdmin || {};
+  const [openMenuId, setOpenMenuId] = useState(null);
+  const tableRef = useRef(null);
+
+  useEffect(() => {
+    const handleDocClick = (e) => {
+      if (tableRef.current && !tableRef.current.contains(e.target)) {
+        setOpenMenuId(null);
+      }
+    };
+    document.addEventListener('mousedown', handleDocClick);
+    return () => document.removeEventListener('mousedown', handleDocClick);
+  }, []);
 
   const getStatusBadge = (statusId) => {
     const meta = QUOTATION_STATUSES.find((s) => s.id === statusId);
@@ -82,8 +91,8 @@ const QuotationTable = ({
   }
 
   return (
-    <div className="card shadow-sm border-0">
-      <div className="table-responsive">
+    <div className="card shadow-sm border-0" ref={tableRef}>
+      <div className="table-responsive" style={{ overflow: 'visible' }}>
         <table className="table table-hover align-middle mb-0">
           <thead className="table-light">
             <tr>
@@ -102,7 +111,7 @@ const QuotationTable = ({
               <th scope="col" className="text-center">
                 {qa.status || 'Status'}
               </th>
-              <th scope="col" className="text-end" style={{ width: '130px' }}>
+              <th scope="col" className="text-end" style={{ width: '250px' }}>
                 Actions
               </th>
             </tr>
@@ -116,7 +125,7 @@ const QuotationTable = ({
               const isCancelled = q.status === 'cancelled';
               const canEdit = isDraft;
               const canIssue = isDraft;
-              const canRevise = !isDraft && !isSuperseded;
+              const canRevise = isIssued || q.status === 'revision_requested';
               const canRespond = isIssued || q.status === 'revision_requested';
 
               return (
@@ -168,15 +177,15 @@ const QuotationTable = ({
                   {/* Validity / Dates */}
                   <td>
                     <div className="small text-muted">
-                      {q.issuedDate ? (
+                      {(q.issuedAt || q.issuedDate) ? (
                         <>
                           <div>
                             <i className="bi bi-calendar-check me-1"></i>
-                            {new Date(q.issuedDate).toLocaleDateString()}
+                            {new Date(q.issuedAt || q.issuedDate).toLocaleDateString()}
                           </div>
-                          {q.validUntilDate && (
+                          {(q.validUntil || q.validUntilDate) && (
                             <div className="text-secondary extra-small">
-                              Valid: {q.validUntilDate}
+                              Valid: {new Date(q.validUntil || q.validUntilDate).toLocaleDateString()}
                             </div>
                           )}
                         </>
@@ -189,102 +198,56 @@ const QuotationTable = ({
                   {/* Status */}
                   <td className="text-center">{getStatusBadge(q.status)}</td>
 
-                  {/* Actions Dropdown / Quick Buttons */}
+                  {/* Actions (Review Management style) */}
                   <td className="text-end">
-                    <div className="d-flex justify-content-end gap-1">
-                      {/* Preview / Print */}
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-primary"
-                        onClick={() => onPreview(q)}
-                        title={qa.preview || 'Preview / Print'}
+                    <div className="d-flex justify-content-end align-items-center gap-1">
+                      <select
+                        className="form-select form-select-sm"
+                        style={{ width: '135px' }}
+                        value={q.status}
+                        aria-label={`Change status for ${q.quotationNumber}`}
+                        onChange={(e) => onStatusChange && onStatusChange(q, e.target.value)}
                       >
-                        <i className="bi bi-eye"></i>
-                      </button>
+                        {QUOTATION_STATUSES.filter((s) => s.id !== 'superseded').map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {currentLang === 'mr' ? s.mr : s.en}
+                          </option>
+                        ))}
+                      </select>
 
-                      {/* Dropdown for other actions */}
-                      <div className="dropdown">
+                      <div className="btn-group btn-group-sm" role="group" aria-label="Quotation actions">
+                        {/* Preview / Download */}
                         <button
-                          className="btn btn-sm btn-outline-secondary dropdown-toggle"
                           type="button"
-                          data-bs-toggle="dropdown"
-                          aria-expanded="false"
-                        ></button>
-                        <ul className="dropdown-menu dropdown-menu-end shadow-sm">
-                          {canEdit && (
-                            <li>
-                              <button
-                                className="dropdown-item text-primary"
-                                onClick={() => onEdit(q)}
-                              >
-                                <i className="bi bi-pencil me-2"></i>
-                                {qa.editQuotation || 'Edit Draft'}
-                              </button>
-                            </li>
-                          )}
+                          className="btn btn-outline-info"
+                          onClick={() => onPreview(q)}
+                          title={qa.preview || 'Preview / Download PDF'}
+                          aria-label={`Preview ${q.quotationNumber}`}
+                        >
+                          <i className="bi bi-eye-fill"></i>
+                        </button>
 
-                          {canIssue && (
-                            <li>
-                              <button
-                                className="dropdown-item text-success"
-                                onClick={() => onIssue(q)}
-                              >
-                                <i className="bi bi-send-check me-2"></i>
-                                {qa.issueQuotation || 'Issue Quotation'}
-                              </button>
-                            </li>
-                          )}
+                        {/* Edit / Update */}
+                        <button
+                          type="button"
+                          className="btn btn-outline-dark"
+                          onClick={() => onEdit(q)}
+                          title={qa.editQuotation || 'Edit / Update Quotation'}
+                          aria-label={`Edit ${q.quotationNumber}`}
+                        >
+                          <i className="bi bi-pencil-fill"></i>
+                        </button>
 
-                          {canRevise && (
-                            <li>
-                              <button
-                                className="dropdown-item text-info"
-                                onClick={() => onCreateRevision(q)}
-                              >
-                                <i className="bi bi-file-earmark-diff me-2"></i>
-                                {qa.createRevision || 'Create Revision'}
-                              </button>
-                            </li>
-                          )}
-
-                          {canRespond && (
-                            <li>
-                              <button
-                                className="dropdown-item text-warning"
-                                onClick={() => onRecordResponse(q)}
-                              >
-                                <i className="bi bi-chat-left-dots me-2"></i>
-                                {qa.recordResponse || 'Record Customer Response'}
-                              </button>
-                            </li>
-                          )}
-
-                          <li><hr className="dropdown-divider" /></li>
-
-                          {!isCancelled && !isAccepted && (
-                            <li>
-                              <button
-                                className="dropdown-item text-secondary"
-                                onClick={() => onCancel(q)}
-                              >
-                                <i className="bi bi-slash-circle me-2"></i>
-                                {qa.cancelQuotation || 'Cancel Quotation'}
-                              </button>
-                            </li>
-                          )}
-
-                          {!isAccepted && (
-                            <li>
-                              <button
-                                className="dropdown-item text-danger"
-                                onClick={() => onDelete(q)}
-                              >
-                                <i className="bi bi-trash me-2"></i>
-                                Delete
-                              </button>
-                            </li>
-                          )}
-                        </ul>
+                        {/* Delete Permanently */}
+                        <button
+                          type="button"
+                          className="btn btn-outline-danger"
+                          onClick={() => onDelete(q)}
+                          title="Delete Permanently"
+                          aria-label={`Delete ${q.quotationNumber}`}
+                        >
+                          <i className="bi bi-trash-fill"></i>
+                        </button>
                       </div>
                     </div>
                   </td>

@@ -1,15 +1,22 @@
 import { useLanguage } from '../../../context/LanguageContext';
+import { usePublicSettings } from '../../../context/PublicSettingsContext';
 
 export default function BookingAssistance() {
   const { language, t } = useLanguage();
+  const { settings } = usePublicSettings();
   const ast = t.bookingPage?.assistance || {};
+
+  const rawPhone = settings?.contact?.primaryPhone || '+91 9975959391';
+  const telDigits = rawPhone.replace(/[^+\d]/g, '');
+  const rawWhatsapp = settings?.contact?.whatsappNumber || rawPhone;
+  const waDigits = rawWhatsapp.replace(/\D/g, '');
 
   const waMsg =
     language === 'mr'
       ? 'नमस्कार अदिती केटरर्स, मला माझ्या कार्यक्रमासाठी तातडीने केटरिंग चौकशी करायची आहे.'
       : 'Hello Aditi Caterers, I would like to enquire about catering for my upcoming event.';
 
-  const waUrl = `https://wa.me/919975959391?text=${encodeURIComponent(waMsg)}`;
+  const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(waMsg)}`;
 
   return (
     <div className="ac-assistance-banner">
@@ -26,12 +33,12 @@ export default function BookingAssistance() {
 
         <div className="col-12 col-md-5 d-flex justify-content-center justify-content-md-end gap-2 flex-wrap">
           <a
-            href="tel:+919975959391"
+            href={`tel:${telDigits}`}
             className="btn btn-outline-danger btn-sm rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2"
             style={{ color: 'var(--ac-maroon, #641e2b)', borderColor: 'var(--ac-maroon, #641e2b)' }}
           >
             <i className="bi bi-telephone-fill" aria-hidden="true" />
-            <span>+91 9975959391</span>
+            <span>{rawPhone}</span>
           </a>
 
           <a

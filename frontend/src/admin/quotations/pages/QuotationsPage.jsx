@@ -49,25 +49,25 @@ const QuotationsPage = () => {
   const loadQuotations = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await quotationAdminService.getQuotations({
-        search,
-        status: statusFilter,
-        serviceType: serviceTypeFilter,
-        sort: sortBy
-      });
+      const [res, statsData] = await Promise.all([
+        quotationAdminService.getQuotations({
+          search,
+          status: statusFilter,
+          serviceType: serviceTypeFilter,
+          sort: sortBy
+        }),
+        quotationAdminService.getQuotationStats()
+      ]);
 
       const list = res?.data || [];
       setQuotations(list);
 
-      // Compute quick statistics
-      const allRes = await quotationAdminService.getQuotations();
-      const allItems = allRes?.data || [];
       setStats({
-        total: allItems.length,
-        draft: allItems.filter(i => i.status === 'draft').length,
-        issued: allItems.filter(i => i.status === 'issued').length,
-        accepted: allItems.filter(i => i.status === 'accepted').length,
-        revision_requested: allItems.filter(i => i.status === 'revision_requested').length
+        total: statsData.total || 0,
+        draft: statsData.draft || 0,
+        issued: statsData.issued || 0,
+        accepted: statsData.accepted || 0,
+        revision_requested: statsData.revision_requested || 0
       });
     } catch (err) {
       console.error('Error fetching quotations:', err);
@@ -145,6 +145,17 @@ const QuotationsPage = () => {
     loadQuotations();
   };
 
+  const handleStatusChange = async (q, newStatus) => {
+    try {
+      await quotationAdminService.updateStatus(q.id || q._id, newStatus);
+      showAlert(qa.statusUpdated || `Quotation status updated to ${newStatus}.`);
+      loadQuotations();
+    } catch (err) {
+      console.error('Error updating quotation status:', err);
+      showAlert(err?.response?.data?.message || err.message || 'Failed to update status', 'danger');
+    }
+  };
+
   const handleSaveResponse = async (id, { status, notes }) => {
     await quotationAdminService.recordCustomerResponse(id, { status, notes });
     showAlert(qa.responseRecorded || 'Customer response recorded successfully!');
@@ -201,10 +212,7 @@ const QuotationsPage = () => {
         loading={loading}
         onPreview={handleOpenPreview}
         onEdit={handleOpenEdit}
-        onIssue={(q) => handleOpenAction(q, 'issue')}
-        onCreateRevision={(q) => handleOpenAction(q, 'revision')}
-        onRecordResponse={handleOpenResponse}
-        onCancel={(q) => handleOpenAction(q, 'cancel')}
+        onStatusChange={handleStatusChange}
         onDelete={(q) => handleOpenAction(q, 'delete')}
       />
 
@@ -224,6 +232,7 @@ const QuotationsPage = () => {
           show={previewModalOpen}
           quotation={selectedQuotation}
           onClose={() => setPreviewModalOpen(false)}
+          onEdit={handleOpenEdit}
         />
       )}
 

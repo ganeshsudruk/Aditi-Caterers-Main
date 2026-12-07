@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const helmet = require('helmet');
 const cors = require('cors');
 const morgan = require('morgan');
@@ -12,10 +13,13 @@ const errorMiddleware = require('./middleware/errorMiddleware');
 const app = express();
 
 // 1. Security HTTP Headers
-app.use(helmet());
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
 // 2. CORS configuration
 app.use(cors(getCorsOptions()));
+
+// Static uploaded media files
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // 3. Request Logging in development
 if (process.env.NODE_ENV === 'development') {

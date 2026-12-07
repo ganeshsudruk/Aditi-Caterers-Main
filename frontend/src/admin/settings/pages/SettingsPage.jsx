@@ -4,6 +4,7 @@ import {
   websiteSettingsAdminService,
   DEFAULT_WEBSITE_SETTINGS,
 } from '../../../services/websiteSettingsAdminService';
+import ImageUrlUploadField from '../../components/ImageUrlUploadField';
 
 const SettingsPage = () => {
   const { at } = useAdminLanguage();
@@ -41,6 +42,7 @@ const SettingsPage = () => {
       setSaving(true);
       const updated = await websiteSettingsAdminService.updateSettings(formData);
       setFormData(updated);
+      window.dispatchEvent(new CustomEvent('website-settings-updated'));
       showAlert(ws.savedSuccess || 'Settings saved successfully!');
     } catch (err) {
       showAlert(err.message || 'Failed to save settings', 'danger');
@@ -54,6 +56,7 @@ const SettingsPage = () => {
       setSaving(true);
       const updated = await websiteSettingsAdminService.publishSettings();
       setFormData(updated);
+      window.dispatchEvent(new CustomEvent('website-settings-updated'));
       showAlert(ws.publishSuccess || 'Website settings published live to public site!');
     } catch (err) {
       showAlert(err.message || 'Failed to publish settings', 'danger');
@@ -492,52 +495,40 @@ const SettingsPage = () => {
                 <h5 className="fw-bold text-dark mb-3">Logo & Branding Assets</h5>
                 <div className="row g-3 mb-4">
                   <div className="col-12 col-md-6">
-                    <label className="form-label small fw-semibold">Website Logo URL</label>
-                    <input
-                      type="text"
-                      className="form-control mb-2"
+                    <ImageUrlUploadField
+                      label="Website Logo URL"
                       placeholder="https://.../logo.png"
+                      previewHeight={80}
                       value={formData.branding?.logoUrl || ''}
-                      onChange={(e) =>
+                      onChangeUrl={(url, publicId) =>
                         setFormData({
                           ...formData,
-                          branding: { ...formData.branding, logoUrl: e.target.value },
+                          branding: {
+                            ...formData.branding,
+                            logoUrl: url,
+                            logoPublicId: publicId || '',
+                          },
                         })
                       }
                     />
-                    {formData.branding?.logoUrl && (
-                      <div className="p-3 bg-light rounded border text-center">
-                        <img
-                          src={formData.branding.logoUrl}
-                          alt="Logo Preview"
-                          style={{ maxHeight: '80px', maxWidth: '100%' }}
-                        />
-                      </div>
-                    )}
                   </div>
                   <div className="col-12 col-md-6">
-                    <label className="form-label small fw-semibold">Favicon URL</label>
-                    <input
-                      type="text"
-                      className="form-control mb-2"
+                    <ImageUrlUploadField
+                      label="Favicon URL"
                       placeholder="https://.../favicon.ico"
+                      previewHeight={48}
                       value={formData.branding?.faviconUrl || ''}
-                      onChange={(e) =>
+                      onChangeUrl={(url, publicId) =>
                         setFormData({
                           ...formData,
-                          branding: { ...formData.branding, faviconUrl: e.target.value },
+                          branding: {
+                            ...formData.branding,
+                            faviconUrl: url,
+                            faviconPublicId: publicId || '',
+                          },
                         })
                       }
                     />
-                    {formData.branding?.faviconUrl && (
-                      <div className="p-3 bg-light rounded border text-center">
-                        <img
-                          src={formData.branding.faviconUrl}
-                          alt="Favicon Preview"
-                          style={{ height: '32px', width: '32px' }}
-                        />
-                      </div>
-                    )}
                   </div>
                 </div>
               </div>
@@ -617,15 +608,17 @@ const SettingsPage = () => {
                     ></textarea>
                   </div>
                   <div className="col-12">
-                    <label className="form-label small fw-semibold">Hero Background Image URL</label>
-                    <input
-                      type="text"
-                      className="form-control mb-2"
+                    <ImageUrlUploadField
+                      label="Hero Background Image URL"
                       value={formData.homepage?.heroImageUrl || ''}
-                      onChange={(e) =>
+                      onChangeUrl={(url, publicId) =>
                         setFormData({
                           ...formData,
-                          homepage: { ...formData.homepage, heroImageUrl: e.target.value },
+                          homepage: {
+                            ...formData.homepage,
+                            heroImageUrl: url,
+                            heroImagePublicId: publicId || '',
+                          },
                         })
                       }
                     />
@@ -880,6 +873,24 @@ const SettingsPage = () => {
                         setFormData({
                           ...formData,
                           seo: { ...formData.seo, canonicalUrl: e.target.value },
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="col-12 col-md-6">
+                    <ImageUrlUploadField
+                      label="Open Graph (OG) Share Image URL"
+                      placeholder="https://.../og-image.jpg"
+                      previewHeight={100}
+                      value={formData.seo?.ogImageUrl || ''}
+                      onChangeUrl={(url, publicId) =>
+                        setFormData({
+                          ...formData,
+                          seo: {
+                            ...formData.seo,
+                            ogImageUrl: url,
+                            ogImagePublicId: publicId || '',
+                          },
                         })
                       }
                     />

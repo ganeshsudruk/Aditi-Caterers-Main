@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
+import { PublicSettingsProvider } from './context/PublicSettingsContext';
 import { MenuSelectionProvider } from './context/MenuSelectionContext';
 import AdminLanguageProvider from './context/AdminLanguageContext';
 import 'bootstrap/dist/css/bootstrap.min.css';
@@ -15,11 +16,13 @@ createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <AuthProvider>
         <AdminLanguageProvider>
-          <LanguageProvider>
-            <MenuSelectionProvider>
-              <App />
-            </MenuSelectionProvider>
-          </LanguageProvider>
+          <PublicSettingsProvider>
+            <LanguageProvider>
+              <MenuSelectionProvider>
+                <App />
+              </MenuSelectionProvider>
+            </LanguageProvider>
+          </PublicSettingsProvider>
         </AdminLanguageProvider>
       </AuthProvider>
     </BrowserRouter>

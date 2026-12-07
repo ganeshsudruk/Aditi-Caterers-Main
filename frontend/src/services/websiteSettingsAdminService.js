@@ -20,7 +20,7 @@ export const DEFAULT_WEBSITE_SETTINGS = {
     },
     experienceYears: 15,
     address: {
-      en: 'Plot 14, Ideal Colony, Kothrud, Pune - 411038, Maharashtra',
+      en: 'Warur Bk, Shevgaon - 414502 ,  Maharashtra, Maharashtra',
       mr: 'प्लॉट १४, आयडियल कॉलनी, कोथरूड, पुणे - ४११०३८, महाराष्ट्र',
     },
     city: 'Pune',
@@ -121,6 +121,30 @@ export const websiteSettingsAdminService = {
       return res.data.data;
     }
     return res.data;
+  },
+
+  async previewSettings(data) {
+    const res = await api.post('/admin/website-settings/preview', data);
+    if (res.data?.data) {
+      return res.data.data;
+    }
+    return res.data;
+  },
+
+  async resetSection(section) {
+    const res = await api.post('/admin/website-settings/reset', { section });
+    if (res.data?.data) {
+      return res.data.data;
+    }
+    return res.data;
+  },
+
+  async getHistory() {
+    const res = await api.get('/admin/website-settings/history');
+    if (res.data?.data) {
+      return res.data.data;
+    }
+    return [];
   },
 
   async getPublicSettings() {

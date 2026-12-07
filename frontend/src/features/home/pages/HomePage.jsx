@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
+import { usePublicSettings } from '../../../context/PublicSettingsContext';
 import { getHomePageData, defaultHomeData } from '../../../services/homeService';
 
 // Section components
@@ -24,23 +25,49 @@ import '../styles/home.css';
 
 export default function HomePage() {
   const { t, language } = useLanguage();
+  const { settings, pickLocalized, resolveMediaUrl } = usePublicSettings();
 
   const [data, setData] = useState(defaultHomeData);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // SEO: Update page title and description
+  // SEO: Update page title, description, and Open Graph metadata from Website Settings
   useEffect(() => {
-    document.title =
+    const seoTitle = pickLocalized(
+      settings?.seo?.metaTitle,
+      language,
       language === 'mr'
         ? 'आदिती केटरर्स | प्रत्येक खास प्रसंगासाठी केटरिंग सेवा'
-        : 'Aditi Caterers | Catering Services for Every Occasion';
+        : 'Aditi Caterers | Catering Services for Every Occasion'
+    );
+    document.title = seoTitle;
 
+    const seoDesc = pickLocalized(settings?.seo?.metaDescription, language, t.home.metaDesc);
     const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute('content', t.home.metaDesc);
+    if (metaDescription && seoDesc) {
+      metaDescription.setAttribute('content', seoDesc);
     }
-  }, [language, t.home.metaDesc]);
+
+    if (settings?.seo?.ogImageUrl) {
+      let ogImg = document.querySelector('meta[property="og:image"]');
+      if (!ogImg) {
+        ogImg = document.createElement('meta');
+        ogImg.setAttribute('property', 'og:image');
+        document.head.appendChild(ogImg);
+      }
+      ogImg.setAttribute('content', resolveMediaUrl(settings.seo.ogImageUrl));
+    }
+
+    if (settings?.seo?.canonicalUrl) {
+      let canonical = document.querySelector('link[rel="canonical"]');
+      if (!canonical) {
+        canonical = document.createElement('link');
+        canonical.setAttribute('rel', 'canonical');
+        document.head.appendChild(canonical);
+      }
+      canonical.setAttribute('href', settings.seo.canonicalUrl);
+    }
+  }, [language, t.home.metaDesc, settings?.seo, pickLocalized, resolveMediaUrl]);
 
   // Fetch Home Page Data
   const loadData = useCallback(async () => {
@@ -61,6 +88,8 @@ export default function HomePage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const visibility = settings?.homepage?.sectionsVisibility || {};
 
   return (
     <div className="ac-home-page">
@@ -87,17 +116,18 @@ export default function HomePage() {
       )}
 
       {/* ── Section 3: About Aditi Caterers ── */}
-      <AboutPreview />
+      {visibility.about !== false && <AboutPreview />}
 
       {/* ── Section 4: Our Catering Services ── */}
-      {loading ? (
-        <HomeSectionLoader message={t.common.loading} />
-      ) : (
-        <FeaturedServices services={data.services} />
-      )}
+      {visibility.services !== false &&
+        (loading ? (
+          <HomeSectionLoader message={t.common.loading} />
+        ) : (
+          <FeaturedServices services={data.services} />
+        ))}
 
       {/* ── Section 5: Catering Options ── */}
-      <CateringOptions />
+      {visibility.packages !== false && <CateringOptions />}
 
       {/* ── Section 6: Popular Food Categories ── */}
       {loading ? (
@@ -110,11 +140,12 @@ export default function HomePage() {
       <WhyChooseUs />
 
       {/* ── Section 8: Featured Food Gallery ── */}
-      {loading ? (
-        <HomeSectionLoader message={t.common.loading} />
-      ) : (
-        <FeaturedGallery gallery={data.gallery} />
-      )}
+      {visibility.gallery !== false &&
+        (loading ? (
+          <HomeSectionLoader message={t.common.loading} />
+        ) : (
+          <FeaturedGallery gallery={data.gallery} />
+        ))}
 
       {/* ── Section 9: Events We Serve ── */}
       <EventsWeServe />
@@ -123,17 +154,18 @@ export default function HomePage() {
       <BookingProcess />
 
       {/* ── Section 11: Customer Testimonials ── */}
-      {loading ? (
-        <HomeSectionLoader message={t.common.loading} />
-      ) : (
-        <Testimonials testimonials={data.testimonials} />
-      )}
+      {visibility.reviews !== false &&
+        (loading ? (
+          <HomeSectionLoader message={t.common.loading} />
+        ) : (
+          <Testimonials testimonials={data.testimonials} />
+        ))}
 
       {/* ── Section 12: Call-to-Action Section ── */}
-      <HomeCTA />
+      {visibility.contactCta !== false && <HomeCTA />}
 
       {/* ── Section 13: Contact Information Section ── */}
-      <ContactPreview />
+      {visibility.contactCta !== false && <ContactPreview />}
     </div>
   );
 }

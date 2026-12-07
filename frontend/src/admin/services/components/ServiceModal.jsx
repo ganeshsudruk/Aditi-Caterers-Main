@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import ImageUrlUploadField from '../../components/ImageUrlUploadField';
 import { generateSlug } from '../../../services/serviceAdminService';
 import { useAdminLanguage } from '../../../context/useAdminLanguage';
 
@@ -424,36 +425,14 @@ export default function ServiceModal({
                 {activeTab === 'settings' && (
                   <div className="row g-3">
                     <div className="col-12">
-                      <label className="form-label fw-semibold small text-dark">
-                        {t.imageUrlLabel || 'Service Image URL (Optional)'}
-                      </label>
-                      <input
-                        type="url"
-                        className="form-control"
-                        placeholder={t.imageUrlPlaceholder || 'https://images.unsplash.com/...'}
+                      <ImageUrlUploadField
+                        label={t.imageUrlLabel || 'Service Image URL (Optional)'}
                         value={formData.imageUrl}
-                        onChange={(e) => handleTextChange('imageUrl', e.target.value)}
+                        placeholder={t.imageUrlPlaceholder || 'https://images.unsplash.com/...'}
+                        helperText={t.imageHelp || 'Provide a genuine, owner-approved photograph URL or upload a photo.'}
+                        onChangeUrl={(url) => handleTextChange('imageUrl', url)}
                       />
-                      <div className="form-text small">
-                        {t.imageHelp || 'Provide a genuine, owner-approved photograph URL of the catering setup.'}
-                      </div>
                     </div>
-
-                    {formData.imageUrl && (
-                      <div className="col-12">
-                        <div className="card bg-light p-2 text-center" style={{ maxHeight: '160px' }}>
-                          <img
-                            src={formData.imageUrl}
-                            alt="Image preview"
-                            className="img-fluid rounded mx-auto object-fit-cover"
-                            style={{ maxHeight: '140px' }}
-                            onError={(e) => {
-                              e.target.style.display = 'none';
-                            }}
-                          />
-                        </div>
-                      </div>
-                    )}
 
                     <div className="col-md-6">
                       <label className="form-label fw-semibold small text-dark">

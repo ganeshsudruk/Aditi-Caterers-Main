@@ -1,9 +1,17 @@
 import { useLanguage } from '../../../context/LanguageContext';
+import { usePublicSettings } from '../../../context/PublicSettingsContext';
 import SectionHeading from '../../../components/common/SectionHeading';
 
 export default function ContactPreview() {
   const { t, language } = useLanguage();
+  const { settings, pickLocalized } = usePublicSettings();
   const contact = t.home.contact;
+
+  const rawPhone = settings?.contact?.primaryPhone || '+91 9975959391';
+  const telDigits = rawPhone.replace(/[^+\d]/g, '');
+  const rawWhatsapp = settings?.contact?.whatsappNumber || rawPhone;
+  const waDigits = rawWhatsapp.replace(/\D/g, '');
+  const contactDescription = pickLocalized(settings?.contact?.contactMessage, language, contact.description);
 
   const waEncodedMsg = encodeURIComponent(
     contact.waMessage ||
@@ -20,7 +28,7 @@ export default function ContactPreview() {
         <SectionHeading
           tag={contact.tag}
           title={contact.title}
-          description={contact.description}
+          description={contactDescription}
         />
 
         {/* Contact Cards Row */}
@@ -41,12 +49,12 @@ export default function ContactPreview() {
               </p>
 
               <a
-                href="tel:+919975959391"
+                href={`tel:${telDigits}`}
                 className="btn ac-btn-primary px-4 py-2 mt-auto d-inline-flex align-items-center gap-2"
                 aria-label="Call Aditi Caterers"
               >
                 <i className="bi bi-telephone-fill" />
-                <span>+91 9975959391</span>
+                <span>{rawPhone}</span>
               </a>
             </div>
           </div>
@@ -66,7 +74,7 @@ export default function ContactPreview() {
               </p>
 
               <a
-                href={`https://wa.me/919975959391?text=${waEncodedMsg}`}
+                href={`https://wa.me/${waDigits}?text=${waEncodedMsg}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-success px-4 py-2 mt-auto d-inline-flex align-items-center gap-2 rounded-3 shadow-sm"

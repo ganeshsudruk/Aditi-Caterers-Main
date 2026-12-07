@@ -37,7 +37,7 @@ const QuotationActionModal = ({
       }
       onClose();
     } catch (err) {
-      setError(err.message || 'Operation failed');
+      setError(err?.response?.data?.message || err.message || 'Operation failed');
     } finally {
       setSubmitting(false);
     }

@@ -1,47 +1,67 @@
 import { useLanguage } from '../../context/LanguageContext';
+import { usePublicSettings } from '../../context/PublicSettingsContext';
+
+const SOCIAL_ICON_MAP = {
+  facebook: { icon: 'bi-facebook', label: 'Facebook' },
+  instagram: { icon: 'bi-instagram', label: 'Instagram' },
+  youtube: { icon: 'bi-youtube', label: 'YouTube' },
+  whatsapp: { icon: 'bi-whatsapp', label: 'WhatsApp' },
+  twitter: { icon: 'bi-twitter-x', label: 'Twitter' },
+  linkedin: { icon: 'bi-linkedin', label: 'LinkedIn' },
+};
 
 /**
- * TopBar – Full-width maroon information bar
- * Shows: Phone | WhatsApp | (Hours) | Social icons
+ * TopBar – Full-width maroon information bar driven by Website Settings
  */
 export default function TopBar() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const { settings, pickLocalized } = usePublicSettings();
 
-  // Add real official URLs when confirmed by business owner.
-  // Keep this array empty to hide the social section entirely.
-  const socialLinks = [
-    // { key: 'instagram', icon: 'bi-instagram', url: 'https://instagram.com/aditicaterers', label: 'Instagram' },
-    // { key: 'facebook',  icon: 'bi-facebook',  url: 'https://facebook.com/aditicaterers',  label: 'Facebook'  },
-    // { key: 'youtube',   icon: 'bi-youtube',   url: 'https://youtube.com/@aditicaterers',  label: 'YouTube'   },
-  ];
+  const rawPhone = settings?.contact?.primaryPhone || '+91 9975959391';
+  const telDigits = rawPhone.replace(/[^+\d]/g, '');
+  const rawWhatsapp = settings?.contact?.whatsappNumber || rawPhone;
+  const waDigits = rawWhatsapp.replace(/\D/g, '');
+  const operatingHours = pickLocalized(settings?.business?.operatingHours, language, '');
+
+  const socialLinks = (settings?.socialLinks || [])
+    .filter((l) => l.enabled && l.url && l.platform !== 'whatsapp')
+    .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0))
+    .map((l) => ({
+      key: l.platform,
+      icon: SOCIAL_ICON_MAP[l.platform]?.icon || 'bi-globe',
+      label: SOCIAL_ICON_MAP[l.platform]?.label || l.platform,
+      url: l.url,
+    }));
 
   return (
     <div className="ac-topbar" role="complementary" aria-label={t.aria.topBar}>
       <div className="ac-topbar-inner">
-
-        {/* ── Left: Phone (+ optional Hours) ── */}
+        {/* Left: Phone (+ Hours) */}
         <div className="ac-topbar-left">
           <a
-            href="tel:+919975959391"
+            href={`tel:${telDigits}`}
             className="ac-topbar-link"
             aria-label="Call Aditi Caterers"
           >
             <i className="bi bi-telephone-fill" aria-hidden="true" />
-            <span>{t.topbar.phone}</span>
+            <span>{rawPhone}</span>
           </a>
 
-          {/* Business hours — uncomment when confirmed */}
-          {/* <span className="ac-topbar-sep" aria-hidden="true">|</span>
-          <span className="ac-topbar-link ac-topbar-hours">
-            <i className="bi bi-clock" aria-hidden="true" />
-            {t.topbar.hours}
-          </span> */}
+          {operatingHours && (
+            <>
+              <span className="ac-topbar-sep" aria-hidden="true">|</span>
+              <span className="ac-topbar-link ac-topbar-hours">
+                <i className="bi bi-clock" aria-hidden="true" />
+                {operatingHours}
+              </span>
+            </>
+          )}
         </div>
 
-        {/* ── Right: WhatsApp + Social ── */}
+        {/* Right: WhatsApp + Social */}
         <div className="ac-topbar-right">
           <a
-            href="https://wa.me/919975959391"
+            href={`https://wa.me/${waDigits}`}
             className="ac-topbar-link"
             target="_blank"
             rel="noopener noreferrer"
@@ -69,7 +89,6 @@ export default function TopBar() {
             </>
           )}
         </div>
-
       </div>
     </div>
   );

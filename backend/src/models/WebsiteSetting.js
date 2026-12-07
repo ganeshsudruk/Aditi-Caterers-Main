@@ -92,8 +92,8 @@ const websiteSettingSchema = new mongoose.Schema(
       address: {
         type: bilingualStringSchema,
         default: () => ({
-          en: 'Plot 14, Ideal Colony, Kothrud, Pune - 411038, Maharashtra',
-          mr: 'प्लॉट १४, आयडियल कॉलनी, कोथरूड, पुणे - ४११०३८, महाराष्ट्र',
+          en: 'Warur Bk, Shevgaon - 414502 ,  Maharashtra',
+          mr: 'वरूर बुद्रुक, शेवगाव - ४१४५०२, महाराष्ट्र',
         }),
       },
       city: { type: String, default: 'Pune' },
@@ -157,6 +157,7 @@ const websiteSettingSchema = new mongoose.Schema(
         type: String,
         default: 'https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=1600&q=80',
       },
+      heroImagePublicId: { type: String, default: '' },
       sectionsVisibility: {
         about: { type: Boolean, default: true },
         services: { type: Boolean, default: true },
@@ -211,6 +212,7 @@ const websiteSettingSchema = new mongoose.Schema(
         }),
       },
       ogImageUrl: { type: String, default: '' },
+      ogImagePublicId: { type: String, default: '' },
       canonicalUrl: { type: String, default: '' },
     },
     // 9. Enquiry Form Settings

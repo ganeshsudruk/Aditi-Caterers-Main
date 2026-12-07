@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import ImageUrlUploadField from '../../components/ImageUrlUploadField';
 import { useAdminLanguage } from '../../../context/useAdminLanguage';
 import { generateSlug } from '../../../services/menuAdminService';
 
@@ -463,31 +464,14 @@ export default function MenuItemForm({
                     </div>
 
                     <div className="col-12">
-                      <label className="form-label fw-semibold small text-dark">
-                        {t.imageUrlLabel || 'Dish Image URL (Optional)'}
-                      </label>
-                      <input
-                        type="url"
-                        className="form-control"
-                        placeholder={t.imageUrlPlaceholder || 'https://images.unsplash.com/...'}
+                      <ImageUrlUploadField
+                        label={t.imageUrlLabel || 'Dish Image URL (Optional)'}
                         value={formData.imageUrl}
-                        onChange={(e) => handleTextChange('imageUrl', e.target.value)}
+                        placeholder={t.imageUrlPlaceholder || 'https://images.unsplash.com/...'}
+                        previewHeight={120}
+                        onChangeUrl={(url) => handleTextChange('imageUrl', url)}
                       />
                     </div>
-
-                    {formData.imageUrl && (
-                      <div className="col-12">
-                        <div className="card bg-light p-2 text-center" style={{ maxHeight: '140px' }}>
-                          <img
-                            src={formData.imageUrl}
-                            alt="Dish preview"
-                            className="img-fluid rounded mx-auto object-fit-cover"
-                            style={{ maxHeight: '120px' }}
-                            onError={(e) => (e.target.style.display = 'none')}
-                          />
-                        </div>
-                      </div>
-                    )}
 
                     <div className="col-12">
                       <div className="form-check">

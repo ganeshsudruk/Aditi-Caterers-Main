@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import ImageUrlUploadField from '../../components/ImageUrlUploadField';
 import { useAdminLanguage } from '../../../context/useAdminLanguage';
 import { generateSlug } from '../../../services/packageAdminService';
 
@@ -909,15 +910,11 @@ export default function PackageModal({
                 {activeTab === 'settings' && (
                   <div className="row g-3">
                     <div className="col-12">
-                      <label className="form-label fw-semibold small text-dark">
-                        {t.imageUrlLabel || 'Package Image URL (Optional)'}
-                      </label>
-                      <input
-                        type="url"
-                        className="form-control"
-                        placeholder="https://images.unsplash.com/..."
+                      <ImageUrlUploadField
+                        label={t.imageUrlLabel || 'Package Image URL (Optional)'}
                         value={formData.imageUrl}
-                        onChange={(e) => handleTextChange('imageUrl', e.target.value)}
+                        placeholder="https://images.unsplash.com/..."
+                        onChangeUrl={(url) => handleTextChange('imageUrl', url)}
                       />
                     </div>
 

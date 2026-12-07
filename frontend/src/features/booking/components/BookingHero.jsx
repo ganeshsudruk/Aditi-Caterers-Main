@@ -1,9 +1,20 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../../context/LanguageContext';
+import { usePublicSettings } from '../../../context/PublicSettingsContext';
 
 export default function BookingHero() {
   const { language, t } = useLanguage();
+  const { settings, pickLocalized } = usePublicSettings();
   const hero = t.bookingPage?.hero || {};
+  const enquiryHeading = pickLocalized(
+    settings?.enquiry?.heading,
+    language,
+    hero.title ||
+      (language === 'mr'
+        ? 'Aditi Caterers सोबत तुमच्या कार्यक्रमाचे नियोजन करा'
+        : 'Plan Your Event with Aditi Caterers')
+  );
+  const enquiryDesc = pickLocalized(settings?.enquiry?.description, language, hero.subtitle || '');
 
   return (
     <section className="ac-booking-hero text-white" aria-label="Booking Hero Banner">
@@ -37,22 +48,17 @@ export default function BookingHero() {
         </div>
 
         {/* Title */}
-        <h1 className="display-5 fw-bold mb-3">
-          {hero.title ||
-            (language === 'mr'
-              ? 'Aditi Caterers सोबत तुमच्या कार्यक्रमाचे नियोजन करा'
-              : 'Plan Your Event with Aditi Caterers')}
-        </h1>
+        <h1 className="display-5 fw-bold mb-3">{enquiryHeading}</h1>
 
         {/* Subtitle */}
         <p
           className="lead fs-6 text-white-50 mx-auto mb-0"
           style={{ maxWidth: '680px' }}
         >
-          {hero.subtitle ||
+          {enquiryDesc ||
             (language === 'mr'
-              ? 'तुमच्या कार्यक्रमाची माहिती आणि केटरिंगच्या गरजा आम्हाला कळवा. तुमच्या चौकशीचा आढावा घेऊन पुढील माहितीसाठी आमची टीम तुमच्याशी संपर्क साधेल.'
-              : 'Share your event details and catering requirements with us. Our team can review your enquiry and contact you to discuss the next steps.')}
+              ? 'तुमच्या कार्यक्रमाचा तपशील भरा, आमची टीम २४ तासांत संपर्क करेल.'
+              : 'Fill in your event details below and our team will get back to you within 24 hours.')}
         </p>
       </div>
     </section>

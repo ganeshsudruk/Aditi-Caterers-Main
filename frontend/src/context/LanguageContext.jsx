@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import { usePublicSettings } from './PublicSettingsContext';
 import en from '../locales/en.json';
 import mr from '../locales/mr.json';
 
@@ -7,9 +8,16 @@ const translations = { en, mr };
 const LanguageContext = createContext();
 
 export function LanguageProvider({ children }) {
+  const { settings } = usePublicSettings();
   const [language, setLanguage] = useState(() => {
     return localStorage.getItem('language') || 'en';
   });
+
+  useEffect(() => {
+    if (!localStorage.getItem('language') && settings?.general?.defaultLanguage) {
+      setLanguage(settings.general.defaultLanguage);
+    }
+  }, [settings?.general?.defaultLanguage]);
 
   const t = translations[language] || translations['en'];
 
