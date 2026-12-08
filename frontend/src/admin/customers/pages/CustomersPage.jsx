@@ -7,6 +7,7 @@ import {
   restoreCustomer,
 } from '../../../services/customerAdminService';
 import { useAuth } from '../../../context/useAuth';
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
 import CustomerTable from '../components/CustomerTable';
 import CustomerFilters from '../components/CustomerFilters';
 import CustomerModal from '../components/CustomerModal';
@@ -23,6 +24,8 @@ const DEFAULT_FILTERS = {
 
 export default function CustomersPage() {
   const { admin } = useAuth();
+  const { at } = useAdminLanguage();
+  const cu = at.customers || {};
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [data, setData] = useState({
     items: [],
@@ -37,6 +40,12 @@ export default function CustomersPage() {
   const [submittingAction, setSubmittingAction] = useState(false);
 
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  useEffect(() => {
+    const handler = () => setRefreshTrigger((prev) => prev + 1);
+    window.addEventListener('admin-refresh', handler);
+    return () => window.removeEventListener('admin-refresh', handler);
+  }, []);
 
   useEffect(() => {
     document.title = 'Customer Management | Aditi Caterers Admin';
@@ -122,10 +131,10 @@ export default function CustomersPage() {
         <div>
           <h1 className="h3 fw-bold text-dark mb-1">
             <i className="bi bi-people-fill me-2" style={{ color: '#641e2b' }}></i>
-            Customers
+            {cu.title || 'Customers'}
           </h1>
           <p className="text-muted small mb-0">
-            Manage customer profiles and view their booking history.
+            {cu.description || 'Manage customer profiles and view their booking history.'}
           </p>
         </div>
 
@@ -137,7 +146,7 @@ export default function CustomersPage() {
             onClick={() => setModalState({ isOpen: true, data: null })}
           >
             <i className="bi bi-person-plus-fill"></i>
-            <span>Add Customer</span>
+            <span>{cu.addCustomerBtn || 'Add Customer'}</span>
           </button>
         </div>
       </div>

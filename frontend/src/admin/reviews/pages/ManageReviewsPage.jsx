@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
 import {
   fetchAdminReviews,
   createReview,
@@ -27,6 +28,8 @@ const DEFAULT_FILTERS = {
 };
 
 export default function ManageReviewsPage() {
+  const { at } = useAdminLanguage();
+  const rv = at.reviewsAdmin || {};
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [data, setData] = useState({
     items: [],
@@ -35,6 +38,12 @@ export default function ManageReviewsPage() {
   });
   const [loading, setLoading] = useState(true);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  useEffect(() => {
+    const handler = () => setRefreshTrigger((prev) => prev + 1);
+    window.addEventListener('admin-refresh', handler);
+    return () => window.removeEventListener('admin-refresh', handler);
+  }, []);
 
   // Modals state
   const [modalState, setModalState] = useState({ isOpen: false, data: null });
@@ -138,10 +147,10 @@ export default function ManageReviewsPage() {
         <div>
           <h1 className="h3 fw-bold text-dark mb-1">
             <i className="bi bi-chat-quote-fill me-2" style={{ color: '#641e2b' }}></i>
-            Review Management
+            {rv.title || 'Review Management'}
           </h1>
           <p className="text-muted small mb-0">
-            Review, approve, and manage authentic customer feedback and testimonials for the website.
+            {rv.description || 'Review, approve, and manage authentic customer feedback and testimonials for the website.'}
           </p>
         </div>
 
@@ -149,10 +158,10 @@ export default function ManageReviewsPage() {
           {!loading && (
             <div className="d-none d-md-flex gap-2 me-2">
               <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-2">
-                {counts.pending} Pending Review
+                {counts.pending} {rv.statusPending || 'Pending Review'}
               </span>
               <span className="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
-                {counts.published} Published Live
+                {counts.published} {rv.statusPublished || 'Published Live'}
               </span>
             </div>
           )}
@@ -164,7 +173,7 @@ export default function ManageReviewsPage() {
             onClick={() => setModalState({ isOpen: true, data: null })}
           >
             <i className="bi bi-plus-circle-fill"></i>
-            <span>Add Review</span>
+            <span>{rv.addReviewBtn || 'Add Review'}</span>
           </button>
         </div>
       </div>

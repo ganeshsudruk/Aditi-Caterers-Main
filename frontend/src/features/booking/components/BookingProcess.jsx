@@ -13,7 +13,7 @@ export default function BookingProcess() {
           title={proc.heading || (language === 'mr' ? 'आमची बुकिंग चौकशी प्रक्रिया' : 'Our Booking Enquiry Process')}
           description={
             language === 'mr'
-              ? 'अदिती केटरर्ससोबत तुमच्या सोहळ्याचे नियोजन करणे सोपे आणि पारदर्शक आहे.'
+              ? 'आदिती केटरर्ससोबत तुमच्या सोहळ्याचे नियोजन करणे सोपे आणि पारदर्शक आहे.'
               : 'Planning your event catering with Aditi Caterers is smooth, clear, and transparent.'
           }
           centered={true}

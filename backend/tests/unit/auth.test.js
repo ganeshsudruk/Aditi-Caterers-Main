@@ -97,7 +97,7 @@ async function runAuthTests() {
   test('formatSafeAdmin excludes password, lockout internals, and preserves safe fields', () => {
     const raw = {
       _id: 'admin-obj-id',
-      name: 'Ganesh Sudruk',
+      name: 'Santosh Khadke',
       email: 'admin@aditicaterers.in',
       password: 'HashedPassword123',
       role: 'superadmin',

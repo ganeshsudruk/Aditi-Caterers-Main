@@ -43,7 +43,7 @@ export default function BookingConsent({
         >
           {consent.text ||
             (language === 'mr'
-              ? 'मी मान्य करतो/करते की अदिती केटरर्सने माझ्या चौकशीचा आढावा घेण्यासाठी आणि प्रतिसाद देण्यासाठी ही माहिती वापरावी.'
+              ? 'मी मान्य करतो/करते की आदिती केटरर्सने माझ्या चौकशीचा आढावा घेण्यासाठी आणि प्रतिसाद देण्यासाठी ही माहिती वापरावी.'
               : 'I agree that Aditi Caterers may use the information provided to review and respond to my catering enquiry.')}{' '}
           <span className="text-danger">*</span>
         </label>

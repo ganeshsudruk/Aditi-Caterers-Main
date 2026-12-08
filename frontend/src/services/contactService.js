@@ -16,7 +16,7 @@ export const contactCateringTypes = [
     label: { en: 'With Material', mr: 'साहित्यासह' },
     desc: {
       en: 'Aditi Caterers brings all ingredients, raw materials, cooking, and complete catering service.',
-      mr: 'सर्व खाद्यपदार्थांचे किराणा साहित्य, स्वयंपाक आणि सेवा अदिती केटरर्सकडून पुरवली जाईल.',
+      mr: 'सर्व खाद्यपदार्थांचे किराणा साहित्य, स्वयंपाक आणि सेवा आदिती केटरर्सकडून पुरवली जाईल.',
     },
     icon: 'bi-box-seam-fill',
   },

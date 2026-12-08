@@ -13,7 +13,7 @@ export default function PopularDishes({ dishes = [], onQuickView }) {
       <div className="container-xl py-2">
         <SectionHeading
           tag={popText.tag || (language === 'mr' ? 'खास आकर्षण' : 'Customer Favorites')}
-          title={popText.heading || (language === 'mr' ? 'अदिती केटरर्सचे लोकप्रिय स्वादीष्ट पक्वान्ने' : 'Our Signature & Most-Requested Dishes')}
+          title={popText.heading || (language === 'mr' ? 'आदिती केटरर्सचे लोकप्रिय स्वादीष्ट पक्वान्ने' : 'Our Signature & Most-Requested Dishes')}
           description={
             popText.description ||
             (language === 'mr'

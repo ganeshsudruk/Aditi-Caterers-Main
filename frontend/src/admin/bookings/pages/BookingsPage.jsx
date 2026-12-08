@@ -38,6 +38,12 @@ export default function BookingsPage() {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
+    const handler = () => setRefreshTrigger((prev) => prev + 1);
+    window.addEventListener('admin-refresh', handler);
+    return () => window.removeEventListener('admin-refresh', handler);
+  }, []);
+
+  useEffect(() => {
     document.title = `${t.title || 'Booking & Enquiry Management'} | Aditi Caterers Admin`;
   }, [t.title]);
 

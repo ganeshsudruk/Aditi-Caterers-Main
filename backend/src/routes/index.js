@@ -62,6 +62,7 @@ const reviewRoutes = require('./reviewRoutes');
 const publicReviewRoutes = require('./publicReviewRoutes');
 const settingRoutes = require('./settingRoutes');
 const uploadRoutes = require('./uploadRoutes');
+const dashboardRoutes = require('./dashboardRoutes');
 
 // Public & Admin gallery routes (mount /gallery/admin before public /gallery/:id)
 router.use('/gallery/admin', galleryRoutes);
@@ -91,5 +92,6 @@ router.use('/admin/reviews', reviewRoutes);
 router.use('/admin/website-settings', settingRoutes);
 router.use('/website-settings', settingRoutes);
 router.use('/admin/upload', uploadRoutes);
+router.use('/admin/dashboard', dashboardRoutes);
 
 module.exports = router;

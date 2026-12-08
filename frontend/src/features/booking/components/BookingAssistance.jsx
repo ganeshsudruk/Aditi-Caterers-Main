@@ -13,7 +13,7 @@ export default function BookingAssistance() {
 
   const waMsg =
     language === 'mr'
-      ? 'नमस्कार अदिती केटरर्स, मला माझ्या कार्यक्रमासाठी तातडीने केटरिंग चौकशी करायची आहे.'
+      ? 'नमस्कार आदिती केटरर्स, मला माझ्या कार्यक्रमासाठी तातडीने केटरिंग चौकशी करायची आहे.'
       : 'Hello Aditi Caterers, I would like to enquire about catering for my upcoming event.';
 
   const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(waMsg)}`;

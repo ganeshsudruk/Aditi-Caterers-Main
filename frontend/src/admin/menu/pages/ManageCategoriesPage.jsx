@@ -33,6 +33,12 @@ export default function ManageCategoriesPage() {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
+    const handler = () => setRefreshTrigger((prev) => prev + 1);
+    window.addEventListener('admin-refresh', handler);
+    return () => window.removeEventListener('admin-refresh', handler);
+  }, []);
+
+  useEffect(() => {
     document.title = t.catPageTitle || 'Menu Categories | Aditi Caterers Admin';
   }, [t.catPageTitle]);
 

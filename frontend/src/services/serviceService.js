@@ -93,7 +93,7 @@ export const defaultServices = [
         q: { en: 'Do you offer both With Material and Without Material options for weddings?', mr: 'लग्नासाठी साहित्यासह आणि साहित्याशिवाय दोन्ही पर्याय उपलब्ध आहेत का?' },
         a: {
           en: 'Yes. You can opt for Catering With Material (where we source and manage all agreed food materials) or Catering Without Material (where you provide the raw materials according to our ingredient list and our team handles the cooking and service).',
-          mr: 'होय. तुम्ही साहित्यासह केटरिंग (सर्व ठरलेले साहित्य आम्ही आणतो) किंवा साहित्याशिवाय केटरिंग (साहित्य तुम्ही आणून देता आणि आमचे महाराज स्वयंपाक व वाढप करतात) दोन्हीपैकी योग्य पर्याय निवडू शकता.',
+          mr: 'होय. तुम्ही साहित्यासह केटरिंग (सर्व ठरलेले साहित्य आम्ही आणतो) किंवा साहित्याशिवाय केटरिंग (साहित्य तुम्ही आणून देता आणि आमचे आचारी स्वयंपाक व वाढप करतात) दोन्हीपैकी योग्य पर्याय निवडू शकता.',
         },
       },
       {
@@ -402,11 +402,11 @@ export const defaultServices = [
     },
     shortDescription: {
       en: 'Explore catering arrangements for business meetings, office events, corporate gatherings, and other professional occasions.',
-      mr: 'व्यावसायिक बैठका, ऑफिस कार्यक्रम, कॉर्पोरेट मेळावे आणि इतर व्यावसायिक प्रसंगांसाठी केटरिंग व्यवस्थेची माहिती घ्या.',
+      mr: 'व्यावसायिक बैठक, ऑफिस कार्यक्रम, कॉर्पोरेट मेळावे आणि इतर व्यावसायिक प्रसंगांसाठी केटरिंग व्यवस्थेची माहिती घ्या.',
     },
     fullDescription: {
       en: 'Explore catering arrangements for business meetings, office events, corporate gatherings, and other professional occasions. We offer punctual, clean, and nutritious catering options from executive breakfast spreads to formal lunch buffets.',
-      mr: 'व्यावसायिक बैठका, ऑफिस कार्यक्रम, कॉर्पोरेट मेळावे आणि इतर व्यावसायिक प्रसंगांसाठी केटरिंग व्यवस्थेची माहिती घ्या. नाश्त्यापासून ते दुपारच्या फॉर्मल बुफे जेवणापर्यंत वेळेचे काटेकोर पालन आणि स्वच्छतेची पूर्ण खात्री आम्ही देतो.',
+      mr: 'व्यावसायिक बैठक, ऑफिस कार्यक्रम, कॉर्पोरेट मेळावे आणि इतर व्यावसायिक प्रसंगांसाठी केटरिंग व्यवस्थेची माहिती घ्या. नाश्त्यापासून ते दुपारच्या फॉर्मल बुफे जेवणापर्यंत वेळेचे काटेकोर पालन आणि स्वच्छतेची पूर्ण खात्री आम्ही देतो.',
     },
     image: {
       url: 'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=1200&q=80',
@@ -663,11 +663,11 @@ export const defaultServices = [
     },
     shortDescription: {
       en: 'Have another event in mind? Contact Aditi Caterers to discuss your event requirements and possible catering arrangements.',
-      mr: 'तुमचा वेगळा कार्यक्रम आहे का? तुमच्या कार्यक्रमाच्या गरजा आणि केटरिंगच्या संभाव्य व्यवस्थेबद्दल चर्चा करण्यासाठी अदिती केटरर्सशी संपर्क साधा.',
+      mr: 'तुमचा वेगळा कार्यक्रम आहे का? तुमच्या कार्यक्रमाच्या गरजा आणि केटरिंगच्या संभाव्य व्यवस्थेबद्दल चर्चा करण्यासाठी आदिती केटरर्सशी संपर्क साधा.',
     },
     fullDescription: {
       en: 'Have another event in mind? Contact Aditi Caterers to discuss your event requirements and possible catering arrangements. From sports events, community gatherings, cultural festivals, retirement felicitations to society celebrations, we tailor catering to your unique vision.',
-      mr: 'तुमचा वेगळा कार्यक्रम आहे का? तुमच्या कार्यक्रमाच्या गरजा आणि केटरिंगच्या संभाव्य व्यवस्थेबद्दल चर्चा करण्यासाठी अदिती केटरर्सशी संपर्क साधा. सोसायटी स्नेहसंमेलन, सांस्कृतिक कार्यक्रम, निवृत्ती सत्कार किंवा क्रीडा स्पर्धा—प्रत्येक प्रसंगाला साजेसे जेवण आम्ही देतो.',
+      mr: 'तुमचा वेगळा कार्यक्रम आहे का? तुमच्या कार्यक्रमाच्या गरजा आणि केटरिंगच्या संभाव्य व्यवस्थेबद्दल चर्चा करण्यासाठी आदिती केटरर्सशी संपर्क साधा. सोसायटी स्नेहसंमेलन, सांस्कृतिक कार्यक्रम, निवृत्ती सत्कार किंवा क्रीडा स्पर्धा—प्रत्येक प्रसंगाला साजेसे जेवण आम्ही देतो.',
     },
     image: {
       url: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=1200&q=80',
@@ -814,7 +814,7 @@ export const defaultEventsWeServe = [
   { id: 'engagements', icon: 'bi-gem', en: 'Engagement Ceremonies', mr: 'साखरपुडा समारंभ', route: '/services/engagement' },
   { id: 'receptions', icon: 'bi-stars', en: 'Reception Banquets', mr: 'स्वागत समारंभ व रिसेप्शन', route: '/services/reception' },
   { id: 'birthdays', icon: 'bi-balloon-fill', en: 'Birthdays & Anniversaries', mr: 'वाढदिवस व लग्न वाढदिवस', route: '/services/birthday' },
-  { id: 'corporate', icon: 'bi-briefcase-fill', en: 'Corporate Lunches & Seminars', mr: 'कॉर्पोरेट लंच व बैठका', route: '/services/corporate' },
+  { id: 'corporate', icon: 'bi-briefcase-fill', en: 'Corporate Lunches & Seminars', mr: 'कॉर्पोरेट लंच व बैठक', route: '/services/corporate' },
   { id: 'religious', icon: 'bi-flower1', en: 'Pujas, Satyanarayan & Prasadam', mr: 'पूजा, सत्यनारायण व महाप्रसाद', route: '/services/religious' },
   { id: 'family', icon: 'bi-people-fill', en: 'Vastu Shanti & Naming Ceremonies', mr: 'वास्तुशांती व बारसे', route: '/services/family-functions' },
   { id: 'gatherings', icon: 'bi-grid-fill', en: 'Festivals & Society Gatherings', mr: 'उत्सव व स्नेहसंमेलन', route: '/services/other' },

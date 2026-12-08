@@ -12,7 +12,7 @@ export default function PackageEnquiryCTA({ packageName = null, packageType = nu
 
   const defaultWaMsg =
     language === 'mr'
-      ? `नमस्कार अदिती केटरर्स, मला ${packageName ? `${packageName} ` : ''}केटरिंग पॅकेजबद्दल माहिती हवी आहे.`
+      ? `नमस्कार आदिती केटरर्स, मला ${packageName ? `${packageName} ` : ''}केटरिंग पॅकेजबद्दल माहिती हवी आहे.`
       : `Hello Aditi Caterers, I would like to enquire about ${packageName ? `${packageName} ` : ''}catering package.`;
 
   const waUrl = `https://wa.me/919975959391?text=${encodeURIComponent(defaultWaMsg)}`;

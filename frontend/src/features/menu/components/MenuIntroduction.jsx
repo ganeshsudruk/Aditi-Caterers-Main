@@ -14,7 +14,7 @@ export default function MenuIntroduction() {
           description={
             intro.description ||
             (language === 'mr'
-              ? 'अदिती केटरर्समध्ये आम्ही चव, स्वच्छता आणि घरगुती प्रेमाला सर्वोच्च प्राधान्य देतो. स्वागत पेयांपासून ते गोड पक्वान्नांपर्यंत प्रत्येक पदार्थ उत्कृष्ट साहित्यातून तयार केला जातो.'
+              ? 'आदिती केटरर्समध्ये आम्ही चव, स्वच्छता आणि घरगुती प्रेमाला सर्वोच्च प्राधान्य देतो. स्वागत पेयांपासून ते गोड पक्वान्नांपर्यंत प्रत्येक पदार्थ उत्कृष्ट साहित्यातून तयार केला जातो.'
               : 'At Aditi Caterers, we blend traditional culinary methods with highest standards of food hygiene. From welcome drinks to festive sweets, our menus make your celebration unforgettable.')
           }
           centered={true}

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
 import {
   fetchAdminAwards,
   createAward,
@@ -24,6 +25,8 @@ const DEFAULT_FILTERS = {
 };
 
 export default function ManageAwardsPage() {
+  const { at } = useAdminLanguage();
+  const aw = at.awardsAdmin || {};
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [data, setData] = useState({
     items: [],
@@ -32,6 +35,12 @@ export default function ManageAwardsPage() {
   });
   const [loading, setLoading] = useState(true);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  useEffect(() => {
+    const handler = () => setRefreshTrigger((prev) => prev + 1);
+    window.addEventListener('admin-refresh', handler);
+    return () => window.removeEventListener('admin-refresh', handler);
+  }, []);
 
   const [awardModal, setAwardModal] = useState({ isOpen: false, data: null });
   const [previewModal, setPreviewModal] = useState({ isOpen: false, award: null });
@@ -156,10 +165,10 @@ export default function ManageAwardsPage() {
         <div>
           <h1 className="h3 fw-bold text-dark mb-1">
             <i className="bi bi-trophy-fill me-2" style={{ color: '#641e2b' }}></i>
-            Awards Management
+            {aw.title || 'Awards Management'}
           </h1>
           <p className="text-muted small mb-0">
-            Manage business awards, recognitions, and certificates displayed on the website.
+            {aw.description || 'Manage business awards, recognitions, and certificates displayed on the website.'}
           </p>
         </div>
 
@@ -167,10 +176,10 @@ export default function ManageAwardsPage() {
           {!loading && (
             <div className="d-none d-md-flex gap-2 me-2">
               <span className="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
-                {counts.published} Published
+                {counts.published} {aw.statusPublished || 'Published'}
               </span>
               <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-2">
-                {counts.draft} Drafts
+                {counts.draft} {aw.statusDraft || 'Drafts'}
               </span>
             </div>
           )}
@@ -182,7 +191,7 @@ export default function ManageAwardsPage() {
             onClick={() => setAwardModal({ isOpen: true, data: null })}
           >
             <i className="bi bi-plus-circle-fill"></i>
-            <span>Add Award</span>
+            <span>{aw.addAwardBtn || 'Add Award'}</span>
           </button>
         </div>
       </div>

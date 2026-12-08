@@ -19,7 +19,7 @@ export default function ContactInfoCards() {
 
   const waMessage =
     language === 'mr'
-      ? 'नमस्कार अदिती केटरर्स, मला माझ्या कार्यक्रमासाठी केटरिंग सेवेबद्दल विचारणा करायची आहे.'
+      ? 'नमस्कार आदिती केटरर्स, मला माझ्या कार्यक्रमासाठी केटरिंग सेवेबद्दल विचारणा करायची आहे.'
       : 'Hello Aditi Caterers, I would like to enquire about catering services for my event.';
 
   const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(waMessage)}`;

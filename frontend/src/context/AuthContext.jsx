@@ -8,7 +8,7 @@ const STORAGE_KEY_USER = 'aditi_admin_user';
 // Default mock admin credentials for development / offline testing
 const DEMO_ADMIN = {
   id: 'admin-01',
-  name: 'Ganesh Sudruk',
+  name: 'Santosh Khadke',
   email: 'admin@aditicaterers.com',
   role: 'super_admin',
 };
@@ -29,7 +29,11 @@ function getInitialSession() {
         sessionStorage.removeItem(STORAGE_KEY_USER);
         return { token: null, admin: null };
       }
-      return { token: storedToken, admin: JSON.parse(storedUser) };
+      const parsedAdmin = JSON.parse(storedUser);
+      if (parsedAdmin && /Ganesh\s*Sudruk/i.test(parsedAdmin.name || '')) {
+        parsedAdmin.name = 'Santosh Khadke';
+      }
+      return { token: storedToken, admin: parsedAdmin };
     }
   } catch {
     // Clear corrupted data

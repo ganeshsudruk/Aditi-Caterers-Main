@@ -16,7 +16,7 @@ export default function ContactPreview() {
   const waEncodedMsg = encodeURIComponent(
     contact.waMessage ||
       (language === 'mr'
-        ? 'नमस्कार अदिती केटरर्स, मला माझ्या कार्यक्रमासाठी केटरिंग सेवेबद्दल माहिती हवी आहे.'
+        ? 'नमस्कार आदिती केटरर्स, मला माझ्या कार्यक्रमासाठी केटरिंग सेवेबद्दल माहिती हवी आहे.'
         : 'Hello Aditi Caterers, I would like to enquire about catering services for my event.')
   );
 

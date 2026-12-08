@@ -179,7 +179,7 @@ export const defaultGalleryItems = [
     },
     caption: {
       en: 'Handcrafted rice flour modaks filled with freshly grated coconut, organic jaggery, and pure ghee.',
-      mr: 'ताजे खोबरे, गूळ आणि साजूक तुपाची धार असलेले अदिती केटरर्सचे खास उकडीचे मोदक.',
+      mr: 'ताजे खोबरे, गूळ आणि साजूक तुपाची धार असलेले आदिती केटरर्सचे खास उकडीचे मोदक.',
     },
     image: {
       url: 'https://images.unsplash.com/photo-1599488615731-7e5c2823ff28?auto=format&fit=crop&w=1200&q=80',

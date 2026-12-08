@@ -27,7 +27,7 @@ export default function ServicesPage() {
   useEffect(() => {
     document.title =
       language === 'mr'
-        ? t.servicesPage?.metaTitle || 'अदिती केटरर्स | लग्न, वाढदिवस आणि इतर कार्यक्रमांसाठी केटरिंग सेवा'
+        ? t.servicesPage?.metaTitle || 'आदिती केटरर्स | लग्न, वाढदिवस आणि इतर कार्यक्रमांसाठी केटरिंग सेवा'
         : t.servicesPage?.metaTitle || 'Aditi Caterers | Wedding, Birthday and Event Catering Services';
 
     const metaDescription = document.querySelector('meta[name="description"]');

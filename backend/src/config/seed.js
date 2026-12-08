@@ -29,8 +29,8 @@ const seedInitialData = async () => {
     // 1. Initial Admin Users
     const adminsToSeed = [
       {
-        name: 'Ganesh Sudruk',
-        fullName: 'Ganesh Sudruk',
+        name: 'Santosh Khadke',
+        fullName: 'Santosh Khadke',
         email: 'admin@aditicaterers.com',
         password: 'Admin@123456',
         role: 'superadmin',
@@ -38,10 +38,8 @@ const seedInitialData = async () => {
         isActive: true,
       },
       {
-        name: 'Ganesh Sudruk',
-        fullName: 'Ganesh Sudruk',
-        email: 'admin@aditicaterers.in',
-        password: 'AdminPassword@2026',
+        name: 'Santosh Khadke',
+        fullName: 'Santosh Khadke',
         role: 'superadmin',
         permissions: ['*'],
         isActive: true,
@@ -75,7 +73,7 @@ const seedInitialData = async () => {
       console.log('[Seed] Initializing default website settings...');
       await WebsiteSetting.create({
         key: 'website_settings',
-        businessName: { en: 'Aditi Caterers', mr: 'अदिती केटरर्स' },
+        businessName: { en: 'Aditi Caterers', mr: 'आदिती केटरर्स' },
         tagline: {
           en: 'Authentic Maharashtrian & Multi-Cuisine Catering',
           mr: 'अस्सल महाराष्ट्रीयन व बहुविध रुचकर केटरिंग सेवा',

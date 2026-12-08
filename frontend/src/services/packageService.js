@@ -199,7 +199,7 @@ export const defaultBudgetPackages = [
     ],
     inclusions: [
       {
-        title: { en: 'Full Chef & Helper Team', mr: 'मुख्य महाराज व मदतनीस' },
+        title: { en: 'Full Chef & Helper Team', mr: 'मुख्य आचारी व मदतनीस' },
         description: { en: 'Complete on-site meal preparation for 100 guests.', mr: '१०० लोकांसाठी वेळेवर ताजा व चविष्ट स्वयंपाक.' },
         status: 'included',
       },
@@ -455,7 +455,7 @@ export const defaultPackages = [
     },
     fullDescription: {
       en: 'Without Material Catering is designed for hosts who prefer to purchase grocery, vegetables, and cooking materials directly. Aditi Caterers provides an itemized grocery measurement list and dispatches experienced master cooks and serving staff to manage cooking and hospitality.',
-      mr: 'साहित्याशिवाय केटरिंग हा पर्याय अशा ग्राहकांसाठी आहे ज्यांना किराणा स्वतः आणायचा असतो. आम्ही आवश्यक साहित्याची अचूक यादी देतो आणि आमचे महाराज चविष्ट स्वयंपाक करून वाढप करतात.',
+      mr: 'साहित्याशिवाय केटरिंग हा पर्याय अशा ग्राहकांसाठी आहे ज्यांना किराणा स्वतः आणायचा असतो. आम्ही आवश्यक साहित्याची अचूक यादी देतो आणि आमचे आचारी चविष्ट स्वयंपाक करून वाढप करतात.',
     },
     image: {
       url: 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?auto=format&fit=crop&w=1200&q=80',
@@ -467,7 +467,7 @@ export const defaultPackages = [
     mealTypes: ['Breakfast', 'Lunch', 'Dinner'],
     menuHighlights: [
       { en: 'Accurate Ingredient Quantity List Provided', mr: 'किराणा व साहित्याची अचूक यादी' },
-      { en: 'Skilled Master Cooks (Maharaj & Helpers)', mr: 'तज्ज्ञ महाराज व स्वयंपाकी' },
+      { en: 'Skilled Master Cooks (Maharaj & Helpers)', mr: 'तज्ज्ञ आचारी व स्वयंपाकी' },
       { en: 'Traditional Pangat or Buffet Serving Staff', mr: 'पंगत किंवा बुफेसाठी वाढपी' },
       { en: 'Hygienic Cooking Using Host Raw Materials', mr: 'यजमानांच्या साहित्यातून स्वच्छ स्वयंपाक' },
     ],
@@ -620,7 +620,7 @@ export const defaultBudgetComparison = [
 export const defaultPackageComparison = [
   {
     feature: { en: 'Food Material Arrangement', mr: 'खाद्यसाहित्य व्यवस्था' },
-    withMaterial: { en: 'Procured & arranged by Aditi Caterers', mr: 'अदिती केटरर्सकडून ठरल्याप्रमाणे आणले जाते' },
+    withMaterial: { en: 'Procured & arranged by Aditi Caterers', mr: 'आदिती केटरर्सकडून ठरल्याप्रमाणे आणले जाते' },
     withoutMaterial: { en: 'Purchased by Customer (using our list)', mr: 'ग्राहकांनी आमच्या यादीनुसार आणायचे असते' },
     custom: { en: 'Flexible: As agreed during consultation', mr: 'लवचिक: चर्चेनुसार ठरवले जाते' },
   },
@@ -631,7 +631,7 @@ export const defaultPackageComparison = [
     custom: { en: 'Fully customizable multi-cuisine', mr: 'पूर्णपणे मागणीनुसार कस्टमाइज्ड' },
   },
   {
-    feature: { en: 'Expert Chefs & Helpers', mr: 'अनुभवी महाराज व स्वयंपाकी' },
+    feature: { en: 'Expert Chefs & Helpers', mr: 'अनुभवी आचारी व स्वयंपाकी' },
     withMaterial: { en: 'Included', mr: 'समाविष्ट' },
     withoutMaterial: { en: 'Included', mr: 'समाविष्ट' },
     custom: { en: 'Included', mr: 'समाविष्ट' },
@@ -898,9 +898,9 @@ export function mapPublicPackage(p) {
     Array.isArray(p.menuHighlights) && p.menuHighlights.length > 0
       ? p.menuHighlights
       : (p.sampleMenuStructure || []).map((row) => ({
-          en: `${row.category?.en || ''}${row.items?.en ? `: ${row.items.en}` : ''}`.trim(),
-          mr: `${row.category?.mr || ''}${row.items?.mr ? `: ${row.items.mr}` : ''}`.trim(),
-        }));
+        en: `${row.category?.en || ''}${row.items?.en ? `: ${row.items.en}` : ''}`.trim(),
+        mr: `${row.category?.mr || ''}${row.items?.mr ? `: ${row.items.mr}` : ''}`.trim(),
+      }));
 
   return {
     ...p,

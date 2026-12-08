@@ -123,11 +123,11 @@ const canonicalServices = [
     eventTypeSlug: 'corporate',
     shortDescription: {
       en: 'Explore catering arrangements for business meetings, office events, corporate gatherings, and other professional occasions.',
-      mr: 'व्यावसायिक बैठका, ऑफिस कार्यक्रम, कॉर्पोरेट मेळावे आणि इतर व्यावसायिक प्रसंगांसाठी केटरिंग व्यवस्थेची माहिती घ्या.',
+      mr: 'व्यावसायिक बैठक, ऑफिस कार्यक्रम, कॉर्पोरेट मेळावे आणि इतर व्यावसायिक प्रसंगांसाठी केटरिंग व्यवस्थेची माहिती घ्या.',
     },
     description: {
       en: 'Explore catering arrangements for business meetings, office events, corporate gatherings, and other professional occasions. We offer punctual, clean, and nutritious catering options from executive breakfast spreads to formal lunch buffets.',
-      mr: 'व्यावसायिक बैठका, ऑफिस कार्यक्रम, कॉर्पोरेट मेळावे आणि इतर व्यावसायिक प्रसंगांसाठी केटरिंग व्यवस्थेची माहिती घ्या. नाश्त्यापासून ते दुपारच्या फॉर्मल बुफे जेवणापर्यंत वेळेचे काटेकोर पालन आणि स्वच्छतेची पूर्ण खात्री आम्ही देतो.',
+      mr: 'व्यावसायिक बैठक, ऑफिस कार्यक्रम, कॉर्पोरेट मेळावे आणि इतर व्यावसायिक प्रसंगांसाठी केटरिंग व्यवस्थेची माहिती घ्या. नाश्त्यापासून ते दुपारच्या फॉर्मल बुफे जेवणापर्यंत वेळेचे काटेकोर पालन आणि स्वच्छतेची पूर्ण खात्री आम्ही देतो.',
     },
     image: {
       url: 'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=1200&q=80',
@@ -201,11 +201,11 @@ const canonicalServices = [
     serviceType: 'other',
     shortDescription: {
       en: 'Have another event in mind? Contact Aditi Caterers to discuss your event requirements and possible catering arrangements.',
-      mr: 'तुमचा वेगळा कार्यक्रम आहे का? तुमच्या कार्यक्रमाच्या गरजा आणि केटरिंगच्या संभाव्य व्यवस्थेबद्दल चर्चा करण्यासाठी अदिती केटरर्सशी संपर्क साधा.',
+      mr: 'तुमचा वेगळा कार्यक्रम आहे का? तुमच्या कार्यक्रमाच्या गरजा आणि केटरिंगच्या संभाव्य व्यवस्थेबद्दल चर्चा करण्यासाठी आदिती केटरर्सशी संपर्क साधा.',
     },
     description: {
       en: 'Have another event in mind? Contact Aditi Caterers to discuss your event requirements and possible catering arrangements. From sports events, community gatherings, cultural festivals, retirement felicitations to society celebrations, we tailor catering to your unique vision.',
-      mr: 'तुमचा वेगळा कार्यक्रम आहे का? तुमच्या कार्यक्रमाच्या गरजा आणि केटरिंगच्या संभाव्य व्यवस्थेबद्दल चर्चा करण्यासाठी अदिती केटरर्सशी संपर्क साधा. सोसायटी स्नेहसंमेलन, सांस्कृतिक कार्यक्रम, निवृत्ती सत्कार किंवा क्रीडा स्पर्धा—प्रत्येक प्रसंगाला साजेसे जेवण आम्ही देतो.',
+      mr: 'तुमचा वेगळा कार्यक्रम आहे का? तुमच्या कार्यक्रमाच्या गरजा आणि केटरिंगच्या संभाव्य व्यवस्थेबद्दल चर्चा करण्यासाठी आदिती केटरर्सशी संपर्क साधा. सोसायटी स्नेहसंमेलन, सांस्कृतिक कार्यक्रम, निवृत्ती सत्कार किंवा क्रीडा स्पर्धा—प्रत्येक प्रसंगाला साजेसे जेवण आम्ही देतो.',
     },
     image: {
       url: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=1200&q=80',
@@ -257,7 +257,7 @@ const canonicalServices = [
     },
     description: {
       en: 'If you prefer sourcing your own raw materials, our skilled chefs and service team ensure authentic preparation and seamless guest management according to your chosen menu.',
-      mr: 'जर तुम्ही स्वतः किराणा व साहित्य आणू इच्छित असाल, तर आमचे महाराज आणि वाढपी पथक तुमच्या पसंतीनुसार चवदार जेवण बनवून पाहुण्यांना आदरपूर्वक वाढतात.',
+      mr: 'जर तुम्ही स्वतः किराणा व साहित्य आणू इच्छित असाल, तर आमचे आचारी आणि वाढपी पथक तुमच्या पसंतीनुसार चवदार जेवण बनवून पाहुण्यांना आदरपूर्वक वाढतात.',
     },
     image: {
       url: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=80',

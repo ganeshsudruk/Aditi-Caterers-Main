@@ -12,7 +12,7 @@ export default function TestimonialsPage() {
   const [showAddModal, setShowAddModal] = useState(false);
 
   useEffect(() => {
-    document.title = language === 'mr' ? 'ग्राहक अभिप्राय | अदिती केटरर्स' : 'Customer Reviews | Aditi Caterers';
+    document.title = language === 'mr' ? 'ग्राहक अभिप्राय | आदिती केटरर्स' : 'Customer Reviews | Aditi Caterers';
   }, [language]);
 
   useEffect(() => {
@@ -50,7 +50,7 @@ export default function TestimonialsPage() {
           title={language === 'mr' ? 'आमच्या समाधानी ग्राहकांचे अभिप्राय' : 'What Our Clients Say About Us'}
           description={
             language === 'mr'
-              ? 'अदिती केटरर्सच्या स्वादिष्ट भोजनाचा आणि आदरातिथ्याचा अनुभव घेतलेल्या ग्राहकांचे प्रामाणिक मत.'
+              ? 'आदिती केटरर्सच्या स्वादिष्ट भोजनाचा आणि आदरातिथ्याचा अनुभव घेतलेल्या ग्राहकांचे प्रामाणिक मत.'
               : 'Genuine feedback and heartfelt testimonials from families and organizers who trusted us with their celebrations.'
           }
           centered={true}

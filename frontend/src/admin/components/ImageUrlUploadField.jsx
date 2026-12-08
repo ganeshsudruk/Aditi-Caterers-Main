@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import api from '../../services/api';
+import { useAdminLanguage } from '../../context/useAdminLanguage';
 
 const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
 const MAX_SIZE_BYTES = 5 * 1024 * 1024;
@@ -8,12 +9,15 @@ export default function ImageUrlUploadField({
   label,
   value = '',
   onChangeUrl,
-  placeholder = 'https://... or upload a photo',
+  placeholder,
   error = '',
   required = false,
   helperText = '',
   previewHeight = 140,
 }) {
+  const { adminLang } = useAdminLanguage();
+  const isMr = adminLang === 'mr';
+  const resolvedPlaceholder = placeholder || (isMr ? 'https://... किंवा फोटो अपलोड करा' : 'https://... or upload a photo');
   const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
@@ -38,11 +42,11 @@ export default function ImageUrlUploadField({
     setUploadSuccess('');
 
     if (!ALLOWED_TYPES.includes(file.type.toLowerCase())) {
-      setUploadError('Only PNG, JPG, JPEG, and WebP images are allowed.');
+      setUploadError(isMr ? 'फक्त PNG, JPG, JPEG आणि WebP फोटो अपलोड करता येतात.' : 'Only PNG, JPG, JPEG, and WebP images are allowed.');
       return;
     }
     if (file.size > MAX_SIZE_BYTES) {
-      setUploadError('Image size must be 5 MB or less.');
+      setUploadError(isMr ? 'फोटोचा आकार ५ MB किंवा त्यापेक्षा कमी असावा.' : 'Image size must be 5 MB or less.');
       return;
     }
 
@@ -51,7 +55,7 @@ export default function ImageUrlUploadField({
       const base64Data = await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error('Failed to read image file.'));
+        reader.onerror = () => reject(new Error(isMr ? 'फोटो वाचताना त्रुटी आली.' : 'Failed to read image file.'));
         reader.readAsDataURL(file);
       });
 
@@ -64,12 +68,12 @@ export default function ImageUrlUploadField({
       const uploaded = res?.data?.data;
       if (uploaded?.url) {
         onChangeUrl(uploaded.url, uploaded.publicId || '');
-        setUploadSuccess('Photo uploaded successfully.');
+        setUploadSuccess(isMr ? 'फोटो यशस्वीरित्या अपलोड झाला.' : 'Photo uploaded successfully.');
       } else {
-        throw new Error('Invalid upload response from server.');
+        throw new Error(isMr ? 'सर्व्हरकडून अवैध प्रतिसाद आला.' : 'Invalid upload response from server.');
       }
     } catch (err) {
-      setUploadError(err?.response?.data?.message || err.message || 'Photo upload failed.');
+      setUploadError(err?.response?.data?.message || err.message || (isMr ? 'फोटो अपलोड अयशस्वी झाले.' : 'Photo upload failed.'));
     } finally {
       setUploading(false);
     }
@@ -93,7 +97,7 @@ export default function ImageUrlUploadField({
         <input
           type="text"
           className={`form-control ${error || uploadError ? 'is-invalid' : ''}`}
-          placeholder={placeholder}
+          placeholder={resolvedPlaceholder}
           value={value || ''}
           onChange={(e) => {
             setUploadError('');
@@ -110,12 +114,12 @@ export default function ImageUrlUploadField({
           {uploading ? (
             <>
               <span className="spinner-border spinner-border-sm me-1" role="status"></span>
-              Uploading...
+              {isMr ? 'अपलोड होत आहे...' : 'Uploading...'}
             </>
           ) : (
             <>
               <i className="bi bi-cloud-upload me-1"></i>
-              {value ? 'Replace Photo' : 'Upload Photo'}
+              {value ? (isMr ? 'फोटो बदला' : 'Replace Photo') : (isMr ? 'फोटो अपलोड करा' : 'Upload Photo')}
             </>
           )}
         </button>
@@ -125,7 +129,7 @@ export default function ImageUrlUploadField({
             className="btn btn-outline-danger"
             disabled={uploading}
             onClick={handleRemove}
-            title="Remove Image"
+            title={isMr ? 'फोटो काढा' : 'Remove Image'}
           >
             <i className="bi bi-x-lg"></i>
           </button>

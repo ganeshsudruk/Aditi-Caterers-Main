@@ -8,7 +8,7 @@ export default function ServiceCTA({ eventType = null }) {
   const bookingUrl = eventType ? `/booking?eventType=${eventType}` : '/booking';
   const waMessage = encodeURIComponent(
     language === 'mr'
-      ? 'नमस्कार अदिती केटरर्स, मला केटरिंग सेवेबद्दल चौकशी करायची आहे.'
+      ? 'नमस्कार आदिती केटरर्स, मला केटरिंग सेवेबद्दल चौकशी करायची आहे.'
       : 'Hello Aditi Caterers, I would like to enquire about your catering services.'
   );
 

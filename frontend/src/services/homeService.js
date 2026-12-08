@@ -4,7 +4,7 @@ import api from './api';
 export const defaultHomeData = {
   hero: {
     title_en: 'Make Every Celebration Special with Aditi Caterers',
-    title_mr: 'अदिती केटरर्ससोबत प्रत्येक सोहळा बनवा खास!',
+    title_mr: 'आदिती केटरर्ससोबत प्रत्येक सोहळा बनवा खास!',
     description_en:
       'Delicious food, quality service, and memorable catering experiences for your special occasions. We serve weddings, birthdays, engagements, corporate events, and more.',
     description_mr:

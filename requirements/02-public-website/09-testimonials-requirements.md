@@ -52,7 +52,7 @@ Marathi heading:
 
 Suggested supporting text:
 
-"अदिती केटरर्ससोबतच्या अनुभवाबद्दल ग्राहकांनी दिलेले अभिप्राय वाचा."
+"आदिती केटरर्ससोबतच्या अनुभवाबद्दल ग्राहकांनी दिलेले अभिप्राय वाचा."
 
 These are suggested website copy and may be edited after owner approval.
 4.2 Display Requirements
@@ -495,7 +495,7 @@ Suggested English title:
 Customer Testimonials | Aditi Caterers
 
 Suggested Marathi title:
-ग्राहकांचे अभिप्राय | अदिती केटरर्स
+ग्राहकांचे अभिप्राय | आदिती केटरर्स
 20. Security Requirements
 - Protect all Admin APIs using authentication and role-based authorization.
 - Validate and sanitize incoming data on the backend.

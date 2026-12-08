@@ -30,7 +30,7 @@ export default function PackagesPage() {
   useEffect(() => {
     document.title =
       language === 'mr'
-        ? t.packagesPage?.metaTitle || 'केटरिंग पॅकेजेस | अदिती केटरर्स'
+        ? t.packagesPage?.metaTitle || 'केटरिंग पॅकेजेस | आदिती केटरर्स'
         : t.packagesPage?.metaTitle || 'Catering Packages | Aditi Caterers';
 
     const metaDescription = document.querySelector('meta[name="description"]');

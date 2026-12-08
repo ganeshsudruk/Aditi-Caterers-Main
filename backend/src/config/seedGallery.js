@@ -116,7 +116,7 @@ const canonicalGalleryItems = [
     },
     caption: {
       en: 'Handcrafted rice flour modaks filled with freshly grated coconut, organic jaggery, and pure ghee.',
-      mr: 'ताजे खोबरे, गूळ आणि साजूक तुपाची धार असलेले अदिती केटरर्सचे खास उकडीचे मोदक.',
+      mr: 'ताजे खोबरे, गूळ आणि साजूक तुपाची धार असलेले आदिती केटरर्सचे खास उकडीचे मोदक.',
     },
     altText: {
       en: 'Fresh Ukadiche Modak served on banana leaf',

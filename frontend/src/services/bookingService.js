@@ -16,7 +16,7 @@ export const cateringTypesList = [
     label: { en: 'With Material', mr: 'साहित्यासह' },
     desc: {
       en: 'Aditi Caterers arranges all ingredients, raw materials, and catering service.',
-      mr: 'सर्व खाद्यपदार्थांचे साहित्य, किराणा आणि स्वयंपाक सेवा अदिती केटरर्सकडून पुरवली जाईल.',
+      mr: 'सर्व खाद्यपदार्थांचे साहित्य, किराणा आणि स्वयंपाक सेवा आदिती केटरर्सकडून पुरवली जाईल.',
     },
     badge: { en: 'All Materials Included', mr: 'सर्व साहित्यासह' },
     icon: 'bi-box-seam-fill',
@@ -106,8 +106,8 @@ export async function submitBookingEnquiry(enquiryData) {
         backendBooking.guestCount !== undefined
           ? backendBooking.guestCount
           : backendBooking.eventDetails?.guestCount !== undefined
-          ? backendBooking.eventDetails.guestCount
-          : enquiryData.guestCount,
+            ? backendBooking.eventDetails.guestCount
+            : enquiryData.guestCount,
       cateringType:
         backendBooking.cateringType ||
         backendBooking.serviceType ||

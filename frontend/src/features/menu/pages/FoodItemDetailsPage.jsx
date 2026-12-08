@@ -112,7 +112,7 @@ export default function FoodItemDetailsPage() {
 
   const waMsg =
     language === 'mr'
-      ? `नमस्कार अदिती केटरर्स, मला माझ्या कार्यक्रमासाठी "${name}" या पदार्थाबद्दल माहिती हवी आहे.`
+      ? `नमस्कार आदिती केटरर्स, मला माझ्या कार्यक्रमासाठी "${name}" या पदार्थाबद्दल माहिती हवी आहे.`
       : `Hello Aditi Caterers, I would like to enquire about "${name}" for my event.`;
   const waUrl = `https://wa.me/919975959391?text=${encodeURIComponent(waMsg)}`;
 

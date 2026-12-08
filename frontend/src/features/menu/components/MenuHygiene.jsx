@@ -49,7 +49,7 @@ export default function MenuHygiene() {
           description={
             hText.description ||
             (language === 'mr'
-              ? 'अदिती केटरर्समध्ये प्रत्येक पक्वान्न हे घरगुती पावित्र्य, ताजे साहित्य आणि स्वच्छतेचे कडक नियम पाळून तयार केले जाते.'
+              ? 'आदिती केटरर्समध्ये प्रत्येक पक्वान्न हे घरगुती पावित्र्य, ताजे साहित्य आणि स्वच्छतेचे कडक नियम पाळून तयार केले जाते.'
               : 'Every feast prepared by Aditi Caterers reflects our uncompromised focus on ingredient freshness, pure ghee, and spotless hygiene.')
           }
           centered={true}

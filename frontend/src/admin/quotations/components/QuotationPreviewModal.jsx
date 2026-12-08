@@ -390,11 +390,11 @@ const QuotationPreviewModal = ({ show, quotation, onClose, onEdit }) => {
               </div>
               <div className="col-6">
                 <p className="extra-small text-muted mb-5">
-                  {isMr ? 'अदिती केटरर्ससाठी (अधिकृत स्वाक्षरी)' : 'For Aditi Caterers (Authorized Signatory)'}
+                  {isMr ? 'आदिती केटरर्ससाठी (अधिकृत स्वाक्षरी)' : 'For Aditi Caterers (Authorized Signatory)'}
                 </p>
                 <div className="border-top mx-auto w-50"></div>
                 <small className="text-muted">
-                  {isMr ? 'अदिती केटरर्स, शेवगाव' : 'Aditi Caterers Shevgaon'}
+                  {isMr ? 'आदिती केटरर्स, शेवगाव' : 'Aditi Caterers Shevgaon'}
                 </small>
               </div>
             </div>

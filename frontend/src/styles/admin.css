@@ -235,6 +235,22 @@
   padding: 1rem 0.75rem;
   flex-grow: 1;
   overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.ac-admin-nav::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes ac-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.ac-spin-icon {
+  display: inline-block;
+  animation: ac-spin 0.65s linear infinite;
 }
 
 .ac-admin-nav-item {

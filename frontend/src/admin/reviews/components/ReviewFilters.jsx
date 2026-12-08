@@ -1,6 +1,11 @@
 import { REVIEW_SOURCES, REVIEW_EVENT_TYPES } from '../../../services/reviewAdminService';
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
 
 export default function ReviewFilters({ filters, counts, onFilterChange, onReset }) {
+  const { adminLang, at } = useAdminLanguage();
+  const rv = at.reviewsAdmin || {};
+  const isMr = adminLang === 'mr';
+
   const isFiltered =
     filters.search ||
     filters.statusFilter !== 'all' ||
@@ -22,18 +27,18 @@ export default function ReviewFilters({ filters, counts, onFilterChange, onReset
             <input
               type="text"
               className="form-control bg-light border-start-0"
-              placeholder="Search by customer, text..."
+              placeholder={rv.searchPlaceholder || 'Search by customer, text...'}
               value={filters.search}
               onChange={(e) => onFilterChange('search', e.target.value)}
-              aria-label="Search reviews"
+              aria-label={rv.searchPlaceholder || 'Search reviews'}
             />
             {filters.search && (
               <button
                 type="button"
                 className="btn btn-light border"
                 onClick={() => onFilterChange('search', '')}
-                title="Clear search"
-                aria-label="Clear search"
+                title={rv.clearSearch || 'Clear search'}
+                aria-label={rv.clearSearch || 'Clear search'}
               >
                 <i className="bi bi-x-lg"></i>
               </button>
@@ -47,15 +52,15 @@ export default function ReviewFilters({ filters, counts, onFilterChange, onReset
             className="form-select"
             value={filters.statusFilter}
             onChange={(e) => onFilterChange('statusFilter', e.target.value)}
-            aria-label="Filter by status"
+            aria-label={rv.filterAllStatuses || 'Filter by status'}
           >
-            <option value="all">All Statuses ({counts.total})</option>
-            <option value="pending">Pending ({counts.pending})</option>
-            <option value="approved">Approved ({counts.approved})</option>
-            <option value="published">Published ({counts.published})</option>
-            <option value="rejected">Rejected ({counts.rejected})</option>
-            <option value="unpublished">Unpublished ({counts.unpublished})</option>
-            <option value="archived">Archived ({counts.archived})</option>
+            <option value="all">{rv.filterAllStatuses || 'All Statuses'} ({counts.total})</option>
+            <option value="pending">{rv.statusPending || 'Pending'} ({counts.pending})</option>
+            <option value="approved">{rv.statusApproved || 'Approved'} ({counts.approved})</option>
+            <option value="published">{rv.statusPublished || 'Published'} ({counts.published})</option>
+            <option value="rejected">{rv.statusRejected || 'Rejected'} ({counts.rejected})</option>
+            <option value="unpublished">{rv.statusUnpublished || 'Unpublished'} ({counts.unpublished})</option>
+            <option value="archived">{rv.statusArchived || 'Archived'} ({counts.archived})</option>
           </select>
         </div>
 
@@ -65,15 +70,15 @@ export default function ReviewFilters({ filters, counts, onFilterChange, onReset
             className="form-select"
             value={filters.ratingFilter}
             onChange={(e) => onFilterChange('ratingFilter', e.target.value)}
-            aria-label="Filter by rating"
+            aria-label={rv.filterAllRatings || 'Filter by rating'}
           >
-            <option value="all">All Ratings</option>
-            <option value="5">★★★★★ (5 Stars)</option>
-            <option value="4">★★★★☆ (4 Stars)</option>
-            <option value="3">★★★☆☆ (3 Stars)</option>
-            <option value="2">★★☆☆☆ (2 Stars)</option>
-            <option value="1">★☆☆☆☆ (1 Star)</option>
-            <option value="unrated">Unrated / No Rating</option>
+            <option value="all">{rv.filterAllRatings || 'All Ratings'}</option>
+            <option value="5">★★★★★ ({isMr ? '५ तारे' : '5 Stars'})</option>
+            <option value="4">★★★★☆ ({isMr ? '४ तारे' : '4 Stars'})</option>
+            <option value="3">★★★☆☆ ({isMr ? '३ तारे' : '3 Stars'})</option>
+            <option value="2">★★☆☆☆ ({isMr ? '२ तारे' : '2 Stars'})</option>
+            <option value="1">★☆☆☆☆ ({isMr ? '१ तारा' : '1 Star'})</option>
+            <option value="unrated">{isMr ? 'रेटिंग नाही' : 'Unrated'}</option>
           </select>
         </div>
 
@@ -83,12 +88,12 @@ export default function ReviewFilters({ filters, counts, onFilterChange, onReset
             className="form-select"
             value={filters.eventTypeFilter}
             onChange={(e) => onFilterChange('eventTypeFilter', e.target.value)}
-            aria-label="Filter by event type"
+            aria-label={rv.filterAllEvents || 'Filter by event type'}
           >
-            <option value="all">All Event Types</option>
+            <option value="all">{rv.filterAllEvents || 'All Event Types'}</option>
             {REVIEW_EVENT_TYPES.map((ev) => (
               <option key={ev.id} value={ev.id}>
-                {ev.en}
+                {isMr ? ev.mr : ev.en}
               </option>
             ))}
           </select>
@@ -100,12 +105,12 @@ export default function ReviewFilters({ filters, counts, onFilterChange, onReset
             className="form-select px-2"
             value={filters.sourceFilter}
             onChange={(e) => onFilterChange('sourceFilter', e.target.value)}
-            aria-label="Filter by source"
+            aria-label={rv.filterAllSources || 'Filter by source'}
           >
-            <option value="all">Source</option>
+            <option value="all">{rv.filterAllSources || 'Source'}</option>
             {REVIEW_SOURCES.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.en}
+                {isMr ? s.mr : s.en}
               </option>
             ))}
           </select>
@@ -117,14 +122,14 @@ export default function ReviewFilters({ filters, counts, onFilterChange, onReset
             className="form-select px-2"
             value={filters.sortBy}
             onChange={(e) => onFilterChange('sortBy', e.target.value)}
-            aria-label="Sort reviews"
+            aria-label={rv.sortLabel || 'Sort reviews'}
           >
-            <option value="newest">Newest</option>
-            <option value="oldest">Oldest</option>
-            <option value="rating_desc">Rating ↓</option>
-            <option value="rating_asc">Rating ↑</option>
-            <option value="order_asc">Order</option>
-            <option value="updated_desc">Updated</option>
+            <option value="newest">{rv.sortNewest || 'Newest'}</option>
+            <option value="oldest">{rv.sortOldest || 'Oldest'}</option>
+            <option value="rating_desc">{rv.sortRatingDesc || 'Rating ↓'}</option>
+            <option value="rating_asc">{rv.sortRatingAsc || 'Rating ↑'}</option>
+            <option value="order_asc">{rv.sortOrderAsc || 'Order'}</option>
+            <option value="updated_desc">{rv.sortUpdated || 'Updated'}</option>
           </select>
         </div>
 
@@ -135,8 +140,8 @@ export default function ReviewFilters({ filters, counts, onFilterChange, onReset
               type="button"
               className="btn btn-outline-secondary w-100 px-2"
               onClick={onReset}
-              title="Reset all filters"
-              aria-label="Reset filters"
+              title={rv.resetFilters || 'Reset all filters'}
+              aria-label={rv.resetFilters || 'Reset filters'}
             >
               <i className="bi bi-arrow-counterclockwise"></i>
             </button>

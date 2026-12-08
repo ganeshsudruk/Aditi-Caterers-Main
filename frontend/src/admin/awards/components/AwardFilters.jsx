@@ -1,6 +1,11 @@
 import { AWARD_CATEGORIES } from '../../../services/awardAdminService';
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
 
 export default function AwardFilters({ filters, counts, onFilterChange, onReset }) {
+  const { adminLang, at } = useAdminLanguage();
+  const aw = at.awardsAdmin || {};
+  const isMr = adminLang === 'mr';
+
   const isFiltered =
     filters.search ||
     filters.statusFilter !== 'all' ||
@@ -20,18 +25,18 @@ export default function AwardFilters({ filters, counts, onFilterChange, onReset 
             <input
               type="text"
               className="form-control bg-light border-start-0"
-              placeholder="Search awards by title, organization..."
+              placeholder={aw.searchPlaceholder || 'Search awards...'}
               value={filters.search}
               onChange={(e) => onFilterChange('search', e.target.value)}
-              aria-label="Search awards"
+              aria-label={aw.searchPlaceholder || 'Search awards'}
             />
             {filters.search && (
               <button
                 type="button"
                 className="btn btn-light border"
                 onClick={() => onFilterChange('search', '')}
-                title="Clear search"
-                aria-label="Clear search"
+                title={aw.clearSearch || 'Clear search'}
+                aria-label={aw.clearSearch || 'Clear search'}
               >
                 <i className="bi bi-x-lg"></i>
               </button>
@@ -45,12 +50,12 @@ export default function AwardFilters({ filters, counts, onFilterChange, onReset 
             className="form-select"
             value={filters.categoryFilter}
             onChange={(e) => onFilterChange('categoryFilter', e.target.value)}
-            aria-label="Filter by category"
+            aria-label={aw.filterAllCategories || 'Filter by category'}
           >
-            <option value="all">All Categories</option>
+            <option value="all">{aw.filterAllCategories || 'All Categories'}</option>
             {AWARD_CATEGORIES.map((cat) => (
               <option key={cat.id} value={cat.id}>
-                {cat.en}
+                {isMr ? cat.mr : cat.en}
               </option>
             ))}
           </select>
@@ -62,13 +67,13 @@ export default function AwardFilters({ filters, counts, onFilterChange, onReset 
             className="form-select"
             value={filters.statusFilter}
             onChange={(e) => onFilterChange('statusFilter', e.target.value)}
-            aria-label="Filter by status"
+            aria-label={aw.filterAllStatuses || 'Filter by status'}
           >
-            <option value="all">All Statuses ({counts.total})</option>
-            <option value="published">Published ({counts.published})</option>
-            <option value="draft">Drafts ({counts.draft})</option>
-            <option value="unpublished">Unpublished ({counts.unpublished})</option>
-            <option value="archived">Archived ({counts.archived})</option>
+            <option value="all">{aw.filterAllStatuses || 'All Statuses'} ({counts.total})</option>
+            <option value="published">{aw.filterPublished || 'Published'} ({counts.published})</option>
+            <option value="draft">{aw.filterDraft || 'Drafts'} ({counts.draft})</option>
+            <option value="unpublished">{aw.filterUnpublished || 'Unpublished'} ({counts.unpublished})</option>
+            <option value="archived">{aw.filterArchived || 'Archived'} ({counts.archived})</option>
           </select>
         </div>
 
@@ -78,11 +83,11 @@ export default function AwardFilters({ filters, counts, onFilterChange, onReset 
             className="form-select"
             value={filters.featuredFilter}
             onChange={(e) => onFilterChange('featuredFilter', e.target.value)}
-            aria-label="Filter featured awards"
+            aria-label={aw.filterAllFeatured || 'Filter featured awards'}
           >
-            <option value="all">All Awards</option>
-            <option value="featured">Featured Only</option>
-            <option value="not_featured">Regular Only</option>
+            <option value="all">{aw.filterAllFeatured || 'All Awards'}</option>
+            <option value="featured">{aw.filterFeatured || 'Featured Only'}</option>
+            <option value="not_featured">{aw.filterNotFeatured || 'Regular Only'}</option>
           </select>
         </div>
 
@@ -92,13 +97,13 @@ export default function AwardFilters({ filters, counts, onFilterChange, onReset 
             className="form-select px-2"
             value={filters.sortBy}
             onChange={(e) => onFilterChange('sortBy', e.target.value)}
-            aria-label="Sort awards"
+            aria-label={aw.sortLabel || 'Sort awards'}
           >
-            <option value="order_asc">Order</option>
-            <option value="year_desc">Year ↓</option>
-            <option value="newest">Newest</option>
-            <option value="oldest">Oldest</option>
-            <option value="updated_desc">Updated</option>
+            <option value="order_asc">{aw.sortOrderAsc || 'Order'}</option>
+            <option value="year_desc">{aw.sortYearDesc || 'Year ↓'}</option>
+            <option value="newest">{aw.sortNewest || 'Newest'}</option>
+            <option value="oldest">{aw.sortOldest || 'Oldest'}</option>
+            <option value="updated_desc">{aw.sortUpdated || 'Updated'}</option>
           </select>
         </div>
 
@@ -109,8 +114,8 @@ export default function AwardFilters({ filters, counts, onFilterChange, onReset 
               type="button"
               className="btn btn-outline-secondary w-100 px-2"
               onClick={onReset}
-              title="Reset all filters"
-              aria-label="Reset filters"
+              title={aw.resetFilters || 'Reset all filters'}
+              aria-label={aw.resetFilters || 'Reset filters'}
             >
               <i className="bi bi-arrow-counterclockwise"></i>
             </button>

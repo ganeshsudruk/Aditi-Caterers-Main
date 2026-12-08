@@ -90,6 +90,12 @@ export default function ManageServicesPage() {
     setFilters(DEFAULT_FILTERS);
   };
 
+  useEffect(() => {
+    const handler = () => setRefreshTrigger((prev) => prev + 1);
+    window.addEventListener('admin-refresh', handler);
+    return () => window.removeEventListener('admin-refresh', handler);
+  }, []);
+
   const handleRefresh = async () => {
     setRefreshing(true);
     setLoading(true);
@@ -180,18 +186,6 @@ export default function ManageServicesPage() {
         </div>
 
         <div className="d-flex align-items-center gap-2">
-          {/* Refresh Button */}
-          <button
-            type="button"
-            className="btn btn-outline-secondary d-flex align-items-center gap-2"
-            onClick={handleRefresh}
-            disabled={loading || refreshing}
-            title={t.refreshBtn || 'Refresh Data'}
-          >
-            <i className={`bi bi-arrow-clockwise ${refreshing ? 'spin-icon' : ''}`}></i>
-            <span>{refreshing ? (t.refreshing || 'Refreshing...') : (t.refreshBtn || 'Refresh')}</span>
-          </button>
-
           {/* Add Service Button */}
           <button
             type="button"

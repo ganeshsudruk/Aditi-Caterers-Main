@@ -165,7 +165,7 @@ async function runTests() {
   // 6. WebsiteSetting Bilingual Schema Validation
   await asyncTest('WebsiteSetting validates bilingual business and hero fields', async () => {
     const setting = new WebsiteSetting({
-      businessName: { en: 'Aditi Caterers', mr: 'अदिती केटरर्स' },
+      businessName: { en: 'Aditi Caterers', mr: 'आदिती केटरर्स' },
       tagline: { en: 'Authentic Maharashtrian Taste', mr: 'अस्सल महाराष्ट्रीयन चव' },
       contact: {
         primaryPhone: '9822334455',

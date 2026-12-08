@@ -1,4 +1,9 @@
+import { useAdminLanguage } from '../../../context/useAdminLanguage';
+
 export default function CustomerFilters({ filters, counts, onFilterChange, onReset }) {
+  const { at } = useAdminLanguage();
+  const cu = at.customers || {};
+
   const isFiltered =
     filters.search ||
     filters.bookingFilter !== 'all' ||
@@ -17,18 +22,18 @@ export default function CustomerFilters({ filters, counts, onFilterChange, onRes
             <input
               type="text"
               className="form-control bg-light border-start-0"
-              placeholder="Search by name, phone or email..."
+              placeholder={cu.searchPlaceholder || 'Search by name, phone or email...'}
               value={filters.search}
               onChange={(e) => onFilterChange('search', e.target.value)}
-              aria-label="Search customers"
+              aria-label={cu.searchPlaceholder || 'Search customers'}
             />
             {filters.search && (
               <button
                 type="button"
                 className="btn btn-light border"
                 onClick={() => onFilterChange('search', '')}
-                title="Clear search"
-                aria-label="Clear search"
+                title={cu.clearSearch || 'Clear search'}
+                aria-label={cu.clearSearch || 'Clear search'}
               >
                 <i className="bi bi-x-lg"></i>
               </button>
@@ -42,11 +47,11 @@ export default function CustomerFilters({ filters, counts, onFilterChange, onRes
             className="form-select"
             value={filters.bookingFilter}
             onChange={(e) => onFilterChange('bookingFilter', e.target.value)}
-            aria-label="Filter by booking activity"
+            aria-label={cu.filterAll || 'Filter by booking activity'}
           >
-            <option value="all">All Bookings</option>
-            <option value="with_bookings">With Bookings</option>
-            <option value="without_bookings">Without Bookings</option>
+            <option value="all">{cu.filterAll || 'All Bookings'}</option>
+            <option value="with_bookings">{cu.filterWithBookings || 'With Bookings'}</option>
+            <option value="without_bookings">{cu.filterWithoutBookings || 'Without Bookings'}</option>
           </select>
         </div>
 
@@ -56,11 +61,11 @@ export default function CustomerFilters({ filters, counts, onFilterChange, onRes
             className="form-select"
             value={filters.archiveFilter}
             onChange={(e) => onFilterChange('archiveFilter', e.target.value)}
-            aria-label="Filter by customer status"
+            aria-label={cu.colStatus || 'Filter by customer status'}
           >
-            <option value="active">Active Only ({counts.active})</option>
-            <option value="archived">Archived ({counts.archived})</option>
-            <option value="all">All Statuses ({counts.total})</option>
+            <option value="active">{cu.filterActive || 'Active Only'} ({counts.active})</option>
+            <option value="archived">{cu.filterArchived || 'Archived'} ({counts.archived})</option>
+            <option value="all">{cu.filterAll || 'All Statuses'} ({counts.total})</option>
           </select>
         </div>
 
@@ -70,13 +75,13 @@ export default function CustomerFilters({ filters, counts, onFilterChange, onRes
             className="form-select"
             value={filters.sortBy}
             onChange={(e) => onFilterChange('sortBy', e.target.value)}
-            aria-label="Sort customers"
+            aria-label={cu.sortLabel || 'Sort customers'}
           >
-            <option value="created_desc">Created: Newest First</option>
-            <option value="created_asc">Created: Oldest First</option>
-            <option value="name_asc">Name: A to Z</option>
-            <option value="bookings_desc">Total Bookings: Highest</option>
-            <option value="last_event_desc">Recent Event Date</option>
+            <option value="created_desc">{cu.sortCreatedDesc || 'Created: Newest First'}</option>
+            <option value="created_asc">{cu.sortCreatedAsc || 'Created: Oldest First'}</option>
+            <option value="name_asc">{cu.sortNameAsc || 'Name: A to Z'}</option>
+            <option value="bookings_desc">{cu.sortBookingsDesc || 'Total Bookings: Highest'}</option>
+            <option value="last_event_desc">{cu.sortLastEventDesc || 'Recent Event Date'}</option>
           </select>
         </div>
 
@@ -87,7 +92,7 @@ export default function CustomerFilters({ filters, counts, onFilterChange, onRes
               type="button"
               className="btn btn-outline-secondary w-100 px-2"
               onClick={onReset}
-              title="Reset all filters"
+              title={cu.resetFilters || 'Reset all filters'}
             >
               <i className="bi bi-arrow-counterclockwise"></i>
             </button>

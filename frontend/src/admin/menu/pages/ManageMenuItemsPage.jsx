@@ -53,6 +53,12 @@ export default function ManageMenuItemsPage() {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
+    const handler = () => setRefreshTrigger((prev) => prev + 1);
+    window.addEventListener('admin-refresh', handler);
+    return () => window.removeEventListener('admin-refresh', handler);
+  }, []);
+
+  useEffect(() => {
     document.title = t.pageTitle || 'Food Menu Management | Aditi Caterers Admin';
   }, [t.pageTitle]);
 

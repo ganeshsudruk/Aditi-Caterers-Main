@@ -29,13 +29,13 @@ export default function GalleryPage() {
   useEffect(() => {
     const metaTitle =
       t.galleryPage?.metaTitle ||
-      (language === 'mr' ? 'गॅलरी | अदिती केटरर्स' : 'Gallery | Aditi Caterers');
+      (language === 'mr' ? 'गॅलरी | आदिती केटरर्स' : 'Gallery | Aditi Caterers');
     document.title = metaTitle;
 
     const metaDesc =
       t.galleryPage?.metaDesc ||
       (language === 'mr'
-        ? 'अदिती केटरर्सच्या स्वादिष्ट खाद्यपदार्थ, भव्य केटरिंग मांडणी आणि कार्यक्रम आयोजनाची खास छायाचित्रे पहा.'
+        ? 'आदिती केटरर्सच्या स्वादिष्ट खाद्यपदार्थ, भव्य केटरिंग मांडणी आणि कार्यक्रम आयोजनाची खास छायाचित्रे पहा.'
         : 'Explore the Aditi Caterers gallery featuring approved photographs of food, catering arrangements, and event celebrations.');
 
     let metaTag = document.querySelector('meta[name="description"]');

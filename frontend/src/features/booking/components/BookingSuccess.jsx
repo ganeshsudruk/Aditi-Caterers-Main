@@ -67,7 +67,7 @@ export default function BookingSuccess({ enquiryData, onResetForm }) {
 
   const waMsg =
     language === 'mr'
-      ? `नमस्कार अदिती केटरर्स, मी वेबसाइटवरून केटरिंग चौकशी पाठवली आहे.\nसंदर्भ क्रमांक: ${refNumber}\nकार्यक्रम: ${eventDisplay}\nतारीख: ${eventDateDisplay}\nपाहुणे: ${guestCountDisplay}\nकृपया कोटेशन आणि उपलब्धतेबद्दल सांगा.`
+      ? `नमस्कार आदिती केटरर्स, मी वेबसाइटवरून केटरिंग चौकशी पाठवली आहे.\nसंदर्भ क्रमांक: ${refNumber}\nकार्यक्रम: ${eventDisplay}\nतारीख: ${eventDateDisplay}\nपाहुणे: ${guestCountDisplay}\nकृपया कोटेशन आणि उपलब्धतेबद्दल सांगा.`
       : `Hello Aditi Caterers, I submitted a catering booking enquiry on your website.\nReference: ${refNumber}\nEvent: ${eventDisplay}\nDate: ${eventDateDisplay}\nGuests: ${guestCountDisplay}\nPlease share availability and quotation.`;
 
   const waUrl = `https://wa.me/919975959391?text=${encodeURIComponent(waMsg)}`;

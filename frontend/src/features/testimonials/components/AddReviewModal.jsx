@@ -268,7 +268,7 @@ export default function AddReviewModal({ show, onClose, language }) {
                     onChange={(e) => setReviewMessage(e.target.value)}
                     placeholder={
                       isMr
-                        ? 'अदिती केटरर्सच्या भोजनाबद्दल आणि सेवेबद्दल तुमचा अनुभव लिहा...'
+                        ? 'आदिती केटरर्सच्या भोजनाबद्दल आणि सेवेबद्दल तुमचा अनुभव लिहा...'
                         : 'Share your experience with Aditi Caterers food and service...'
                     }
                     required

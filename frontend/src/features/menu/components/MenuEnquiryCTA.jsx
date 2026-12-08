@@ -5,7 +5,7 @@ export default function MenuEnquiryCTA() {
   const { language, t } = useLanguage();
   const cta = t.menuPage?.enquiryCTA || {};
 
-  const title = cta.title || (language === 'mr' ? 'तुमच्या कार्यक्रमाचा मेनू अदिती केटरर्ससोबत ठरवा' : 'Plan Your Event Menu with Aditi Caterers');
+  const title = cta.title || (language === 'mr' ? 'तुमच्या कार्यक्रमाचा मेनू आदिती केटरर्ससोबत ठरवा' : 'Plan Your Event Menu with Aditi Caterers');
   const description = cta.description || (language === 'mr' ? 'आवडते पदार्थ निवडा आणि परिपूर्ण मेनू तयार करण्यासाठी आमच्याशी संपर्क करा.' : 'Shortlist your favorite dishes above and contact us to build the perfect catering spread for your celebration.');
   const bookNow = cta.bookNow || (language === 'mr' ? 'तारीख बुक करा' : 'Book Your Date');
   const contactUs = cta.contactUs || (language === 'mr' ? 'संपर्क करा' : 'Contact Us');
@@ -13,7 +13,7 @@ export default function MenuEnquiryCTA() {
 
   const waMsg =
     language === 'mr'
-      ? 'नमस्कार अदिती केटरर्स, मला माझ्या कार्यक्रमासाठी खाद्यमेनूबद्दल माहिती हवी आहे. कृपया उपलब्धता आणि कोटेशन सांगा.'
+      ? 'नमस्कार आदिती केटरर्स, मला माझ्या कार्यक्रमासाठी खाद्यमेनूबद्दल माहिती हवी आहे. कृपया उपलब्धता आणि कोटेशन सांगा.'
       : 'Hello Aditi Caterers, I would like to enquire about catering menu options for my event. Please share availability and quotation.';
 
   const waUrl = `https://wa.me/919975959391?text=${encodeURIComponent(waMsg)}`;

@@ -127,7 +127,7 @@ Use an actual Aditi Caterers photograph when available. Do not use unrelated sto
 
 **Main Heading:**
 
-"अदिती केटरर्ससोबत प्रत्येक सोहळा बनवा खास!"
+"आदिती केटरर्ससोबत प्रत्येक सोहळा बनवा खास!"
 
 **Description:**
 
@@ -200,11 +200,11 @@ On mobile, stack the image and text vertically.
 
 ### 7.3 Marathi Content
 
-**Heading:** अदिती केटरर्सबद्दल
+**Heading:** आदिती केटरर्सबद्दल
 
 **Description:**
 
-"अदिती केटरर्समध्ये आम्हाला विश्वास आहे की स्वादिष्ट जेवण लोकांना एकत्र आणते. आम्ही विविध कार्यक्रमांसाठी केटरिंग सेवा पुरवतो. उत्तम खाद्यपदार्थ, ग्राहकांचे समाधान आणि व्यवस्थित सेवा यावर आमचा भर आहे."
+"आदिती केटरर्समध्ये आम्हाला विश्वास आहे की स्वादिष्ट जेवण लोकांना एकत्र आणते. आम्ही विविध कार्यक्रमांसाठी केटरिंग सेवा पुरवतो. उत्तम खाद्यपदार्थ, ग्राहकांचे समाधान आणि व्यवस्थित सेवा यावर आमचा भर आहे."
 
 **Button:** आमच्याबद्दल अधिक जाणून घ्या
 
@@ -398,7 +398,7 @@ Each food category card should contain:
 
 English: Why Choose Aditi Caterers?
 
-Marathi: अदिती केटरर्सची निवड का करावी?
+Marathi: आदिती केटरर्सची निवड का करावी?
 
 ### 11.2 Suggested Highlights
 
@@ -613,7 +613,7 @@ This section should encourage visitors to contact Aditi Caterers for their upcom
 
 **Heading:** तुमचा पुढील कार्यक्रम नियोजित करत आहात?
 
-**Description:** "तुमच्या खास कार्यक्रमातील जेवणाच्या व्यवस्थेसाठी अदिती केटरर्सची मदत घ्या."
+**Description:** "तुमच्या खास कार्यक्रमातील जेवणाच्या व्यवस्थेसाठी आदिती केटरर्सची मदत घ्या."
 
 **Buttons:**
 - कार्यक्रम बुक करा
@@ -668,7 +668,7 @@ Suggested WhatsApp message:
 
 English: "Hello Aditi Caterers, I would like to enquire about catering services for my event."
 
-Marathi: "नमस्कार अदिती केटरर्स, मला माझ्या कार्यक्रमासाठी केटरिंग सेवेबद्दल माहिती हवी आहे."
+Marathi: "नमस्कार आदिती केटरर्स, मला माझ्या कार्यक्रमासाठी केटरिंग सेवेबद्दल माहिती हवी आहे."
 
 ### 17.4 Pending Information
 

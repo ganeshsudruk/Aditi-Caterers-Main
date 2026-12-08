@@ -33,6 +33,12 @@ export default function CustomerDetailsPage() {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
+    const handler = () => setRefreshTrigger((prev) => prev + 1);
+    window.addEventListener('admin-refresh', handler);
+    return () => window.removeEventListener('admin-refresh', handler);
+  }, []);
+
+  useEffect(() => {
     let isMounted = true;
     document.title = `Customer ${id} | Aditi Caterers Admin`;
 

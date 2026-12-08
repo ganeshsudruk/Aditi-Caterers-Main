@@ -1,7 +1,7 @@
 import { useAuth } from '../../../context/useAuth';
 import { useAdminLanguage } from '../../../context/useAdminLanguage';
 
-export default function DashboardHeader({ onRefresh, refreshing }) {
+export default function DashboardHeader() {
   const { admin } = useAuth();
   const { at, adminLang } = useAdminLanguage();
 
@@ -23,22 +23,9 @@ export default function DashboardHeader({ onRefresh, refreshing }) {
         </div>
         <p className="text-muted mb-0 small">
           {at.dashboard.welcomeBack}{' '}
-          <strong className="text-dark">{admin?.name || 'Administrator'}</strong>!{' '}
+          <strong className="text-dark">{admin?.name || 'Santosh Khadke'}</strong>!{' '}
           {at.dashboard.todayIs} {formattedDate}.
         </p>
-      </div>
-
-      <div className="d-flex align-items-center gap-2">
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={refreshing}
-          className="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2"
-          aria-label="Refresh dashboard data"
-        >
-          <i className={`bi bi-arrow-clockwise ${refreshing ? 'spin' : ''}`} aria-hidden="true"></i>
-          <span>{refreshing ? at.dashboard.refreshing : at.dashboard.refreshBtn}</span>
-        </button>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 import { useAdminLanguage } from '../../context/useAdminLanguage';
@@ -5,6 +6,13 @@ import { useAdminLanguage } from '../../context/useAdminLanguage';
 export default function AdminHeader({ onToggleSidebar }) {
   const { admin, logout } = useAuth();
   const { at, adminLang, toggleAdminLang } = useAdminLanguage();
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleGlobalRefresh = () => {
+    setRefreshing(true);
+    window.dispatchEvent(new CustomEvent('admin-refresh'));
+    setTimeout(() => setRefreshing(false), 650);
+  };
 
   return (
     <header className="ac-admin-header" aria-label="Admin Page Header">
@@ -24,6 +32,21 @@ export default function AdminHeader({ onToggleSidebar }) {
       </div>
 
       <div className="d-flex align-items-center gap-3">
+        {/* Common Navbar Refresh Button */}
+        <button
+          type="button"
+          onClick={handleGlobalRefresh}
+          disabled={refreshing}
+          className="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1"
+          aria-label={adminLang === 'mr' ? 'डेटा रिफ्रेश करा' : 'Refresh current page'}
+          title={adminLang === 'mr' ? 'डेटा रिफ्रेश करा' : 'Refresh'}
+        >
+          <i className={`bi bi-arrow-clockwise ${refreshing ? 'ac-spin-icon' : ''}`} aria-hidden="true"></i>
+          <span className="d-none d-md-inline">
+            {adminLang === 'mr' ? 'रिफ्रेश' : 'Refresh'}
+          </span>
+        </button>
+
         {/* Language Switcher */}
         <button
           type="button"

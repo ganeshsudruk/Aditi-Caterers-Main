@@ -32,7 +32,7 @@ export default function AboutPage() {
   useEffect(() => {
     document.title =
       language === 'mr'
-        ? 'अदिती केटरर्सबद्दल | आमचा प्रवास आणि केटरिंग सेवा'
+        ? 'आदिती केटरर्सबद्दल | आमचा प्रवास आणि केटरिंग सेवा'
         : 'About Aditi Caterers | Our Story and Catering Services';
 
     const metaDescription = document.querySelector('meta[name="description"]');

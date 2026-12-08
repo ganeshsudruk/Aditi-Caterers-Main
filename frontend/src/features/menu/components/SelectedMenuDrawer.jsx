@@ -30,7 +30,7 @@ export default function SelectedMenuDrawer() {
   // WhatsApp Enquiry Link
   const waMessage =
     language === 'mr'
-      ? `नमस्कार अदिती केटरर्स, मी वेबसाइटवरून माझ्या कार्यक्रमासाठी खालील मेनू निवडला आहे:\n${selectedItems
+      ? `नमस्कार आदिती केटरर्स, मी वेबसाइटवरून माझ्या कार्यक्रमासाठी खालील मेनू निवडला आहे:\n${selectedItems
           .map((i, idx) => `${idx + 1}. ${i.name.mr}`)
           .join('\n')}\n\nकृपया या मेनूसाठी कोटेशन द्यावे.`
       : `Hello Aditi Caterers, I shortlisted the following dishes on your website for my event:\n${selectedItems

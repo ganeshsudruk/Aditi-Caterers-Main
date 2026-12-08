@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useAdminRefresh } from '../../../hooks/useAdminRefresh';
 import { useAdminLanguage } from '../../../context/useAdminLanguage';
 import { quotationAdminService } from '../../../services/quotationAdminService';
 import QuotationFilters from '../components/QuotationFilters';
@@ -80,6 +81,8 @@ const QuotationsPage = () => {
   useEffect(() => {
     loadQuotations();
   }, [loadQuotations]);
+
+  useAdminRefresh(loadQuotations);
 
   const handleResetFilters = () => {
     setSearch('');

@@ -34,6 +34,9 @@ const SettingsPage = () => {
       }
     }
     load();
+    const handler = () => load();
+    window.addEventListener('admin-refresh', handler);
+    return () => window.removeEventListener('admin-refresh', handler);
   }, []);
 
   const handleSave = async (e) => {

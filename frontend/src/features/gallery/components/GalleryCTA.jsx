@@ -28,7 +28,7 @@ export default function GalleryCTA() {
 
   const waMsg =
     language === 'mr'
-      ? 'नमस्कार अदिती केटरर्स, मी गॅलरीमधील फोटो पाहिले आहेत. मला माझ्या कार्यक्रमासाठी केटरिंग सेवेबद्दल चौकशी करायची आहे.'
+      ? 'नमस्कार आदिती केटरर्स, मी गॅलरीमधील फोटो पाहिले आहेत. मला माझ्या कार्यक्रमासाठी केटरिंग सेवेबद्दल चौकशी करायची आहे.'
       : 'Hello Aditi Caterers, I viewed your gallery photos and would like to enquire about catering for my upcoming event.';
 
   const waUrl = `https://wa.me/919975959391?text=${encodeURIComponent(waMsg)}`;

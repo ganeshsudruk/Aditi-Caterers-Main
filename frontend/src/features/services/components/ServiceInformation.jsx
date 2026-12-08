@@ -49,7 +49,7 @@ export default function ServiceInformation({ service }) {
                 <p className="text-dark small mb-0 fw-medium">
                   <i className="bi bi-shield-check text-success me-2 fs-6" />
                   {language === 'mr'
-                    ? 'अदिती केटरर्समध्ये आम्ही स्वच्छता, ताजे साहित्य आणि पाहुण्यांच्या आदरातिथ्याला सर्वोच्च प्राधान्य देतो.'
+                    ? 'आदिती केटरर्समध्ये आम्ही स्वच्छता, ताजे साहित्य आणि पाहुण्यांच्या आदरातिथ्याला सर्वोच्च प्राधान्य देतो.'
                     : 'At Aditi Caterers, we prioritize pristine kitchen hygiene, fresh ingredients, and courteous hospitality for your celebration.'}
                 </p>
               </div>

@@ -192,7 +192,7 @@ const canonicalPackages = [
         'Buffet Counter Setup & Staff',
       ],
       mr: [
-        'मुख्य महाराज व मदतनीस',
+        'मुख्य आचारी व मदतनीस',
         'सर्व ठरलेले खाद्यसाहित्य',
         'बुफे काउंटर मांडणी व वाढपी',
       ],
@@ -525,7 +525,7 @@ const canonicalPackages = [
     },
     description: {
       en: 'Without Material Catering is designed for hosts who prefer to purchase grocery, vegetables, and cooking materials directly. Aditi Caterers provides an itemized grocery measurement list and dispatches experienced master cooks and serving staff to manage cooking and hospitality.',
-      mr: 'साहित्याशिवाय केटरिंग हा पर्याय अशा ग्राहकांसाठी आहे ज्यांना किराणा स्वतः आणायचा असतो. आम्ही आवश्यक साहित्याची अचूक यादी देतो आणि आमचे महाराज चविष्ट स्वयंपाक करून वाढप करतात.',
+      mr: 'साहित्याशिवाय केटरिंग हा पर्याय अशा ग्राहकांसाठी आहे ज्यांना किराणा स्वतः आणायचा असतो. आम्ही आवश्यक साहित्याची अचूक यादी देतो आणि आमचे आचारी चविष्ट स्वयंपाक करून वाढप करतात.',
     },
     minimumGuests: 30,
     guestCount: { min: 30, max: 2000, fixed: 100 },
@@ -534,7 +534,7 @@ const canonicalPackages = [
     sampleMenuStructure: [],
     menuHighlights: [
       { en: 'Accurate Ingredient Quantity List Provided', mr: 'किराणा व साहित्याची अचूक यादी' },
-      { en: 'Skilled Master Cooks (Maharaj & Helpers)', mr: 'तज्ज्ञ महाराज व स्वयंपाकी' },
+      { en: 'Skilled Master Cooks (Maharaj & Helpers)', mr: 'तज्ज्ञ आचारी व स्वयंपाकी' },
       { en: 'Traditional Pangat or Buffet Serving Staff', mr: 'पंगत किंवा बुफेसाठी वाढपी' },
       { en: 'Hygienic Cooking Using Host Raw Materials', mr: 'यजमानांच्या साहित्यातून स्वच्छ स्वयंपाक' },
     ],

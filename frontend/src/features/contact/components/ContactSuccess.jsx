@@ -31,7 +31,7 @@ export default function ContactSuccess({ enquiry, onReset }) {
 
   const waFollowUpMsg =
     language === 'mr'
-      ? `नमस्कार अदिती केटरर्स, मी नुकतीच केटरिंग चौकशी (संदर्भ: ${enquiry.enquiryNumber}) नोंदवली आहे. मला याबद्दल चर्चा करायची आहे.`
+      ? `नमस्कार आदिती केटरर्स, मी नुकतीच केटरिंग चौकशी (संदर्भ: ${enquiry.enquiryNumber}) नोंदवली आहे. मला याबद्दल चर्चा करायची आहे.`
       : `Hello Aditi Caterers, I have submitted a catering enquiry (Ref: ${enquiry.enquiryNumber}). I would like to discuss this.`;
 
   const waFollowUpUrl = `https://wa.me/919975959391?text=${encodeURIComponent(waFollowUpMsg)}`;

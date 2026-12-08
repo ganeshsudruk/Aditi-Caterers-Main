@@ -56,13 +56,13 @@ export default function BookingPage() {
   useEffect(() => {
     const metaTitle =
       t.bookingPage?.metaTitle ||
-      (language === 'mr' ? 'केटरिंग बुकिंग | अदिती केटरर्स' : 'Book Catering | Aditi Caterers');
+      (language === 'mr' ? 'केटरिंग बुकिंग | आदिती केटरर्स' : 'Book Catering | Aditi Caterers');
     document.title = metaTitle;
 
     const metaDesc =
       t.bookingPage?.metaDesc ||
       (language === 'mr'
-        ? 'अदिती केटरर्सकडे तुमच्या कार्यक्रमाची माहिती पाठवा आणि केटरिंग सेवा, पॅकेजेस व मेनू पर्यायांची चौकशी करा.'
+        ? 'आदिती केटरर्सकडे तुमच्या कार्यक्रमाची माहिती पाठवा आणि केटरिंग सेवा, पॅकेजेस व मेनू पर्यायांची चौकशी करा.'
         : 'Send your event details to Aditi Caterers and enquire about catering services, packages, and menu requirements.');
 
     let metaTag = document.querySelector('meta[name="description"]');
