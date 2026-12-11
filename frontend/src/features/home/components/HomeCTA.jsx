@@ -42,6 +42,13 @@ export default function HomeCTA() {
                 <i className="bi bi-telephone-fill text-warning" />
                 <span>{cta.callNow} (+91 9975959391)</span>
               </a>
+              <a
+                href="tel:+919975869391"
+                className="btn btn-outline-light px-4 py-2 rounded-3 d-inline-flex align-items-center gap-2"
+              >
+                <i className="bi bi-telephone-fill text-warning" />
+                <span>+91 9975869391</span>
+              </a>
             </div>
           </div>
 

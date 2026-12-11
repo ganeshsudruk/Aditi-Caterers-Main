@@ -9,6 +9,8 @@ export default function ContactPreview() {
 
   const rawPhone = settings?.contact?.primaryPhone || '+91 9975959391';
   const telDigits = rawPhone.replace(/[^+\d]/g, '');
+  const rawSecondaryPhone = settings?.contact?.secondaryPhone || '+91 9975869391';
+  const secondaryTelDigits = rawSecondaryPhone.replace(/[^+\d]/g, '');
   const rawWhatsapp = settings?.contact?.whatsappNumber || rawPhone;
   const waDigits = rawWhatsapp.replace(/\D/g, '');
   const contactDescription = pickLocalized(settings?.contact?.contactMessage, language, contact.description);
@@ -48,14 +50,26 @@ export default function ContactPreview() {
                 Direct phone consultation with our catering coordinator
               </p>
 
-              <a
-                href={`tel:${telDigits}`}
-                className="btn ac-btn-primary px-4 py-2 mt-auto d-inline-flex align-items-center gap-2"
-                aria-label="Call Aditi Caterers"
-              >
-                <i className="bi bi-telephone-fill" />
-                <span>{rawPhone}</span>
-              </a>
+              <div className="d-flex flex-wrap justify-content-center gap-2 mt-auto">
+                <a
+                  href={`tel:${telDigits}`}
+                  className="btn ac-btn-primary px-3 py-2 d-inline-flex align-items-center gap-2"
+                  aria-label="Call Aditi Caterers"
+                >
+                  <i className="bi bi-telephone-fill" />
+                  <span>{rawPhone}</span>
+                </a>
+                {rawSecondaryPhone && (
+                  <a
+                    href={`tel:${secondaryTelDigits}`}
+                    className="btn btn-outline-dark px-3 py-2 d-inline-flex align-items-center gap-2"
+                    aria-label="Call Aditi Caterers alternate number"
+                  >
+                    <i className="bi bi-telephone-fill" />
+                    <span>{rawSecondaryPhone}</span>
+                  </a>
+                )}
+              </div>
             </div>
           </div>
 

@@ -8,6 +8,8 @@ export default function BookingAssistance() {
 
   const rawPhone = settings?.contact?.primaryPhone || '+91 9975959391';
   const telDigits = rawPhone.replace(/[^+\d]/g, '');
+  const rawSecondaryPhone = settings?.contact?.secondaryPhone || '+91 9975869391';
+  const secondaryTelDigits = rawSecondaryPhone.replace(/[^+\d]/g, '');
   const rawWhatsapp = settings?.contact?.whatsappNumber || rawPhone;
   const waDigits = rawWhatsapp.replace(/\D/g, '');
 
@@ -40,6 +42,17 @@ export default function BookingAssistance() {
             <i className="bi bi-telephone-fill" aria-hidden="true" />
             <span>{rawPhone}</span>
           </a>
+
+          {rawSecondaryPhone && (
+            <a
+              href={`tel:${secondaryTelDigits}`}
+              className="btn btn-outline-danger btn-sm rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2"
+              style={{ color: 'var(--ac-maroon, #641e2b)', borderColor: 'var(--ac-maroon, #641e2b)' }}
+            >
+              <i className="bi bi-telephone-fill" aria-hidden="true" />
+              <span>{rawSecondaryPhone}</span>
+            </a>
+          )}
 
           <a
             href={waUrl}

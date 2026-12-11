@@ -54,7 +54,15 @@ export default function ServiceCTA({ eventType = null }) {
                 className="btn btn-outline-light px-4 py-3 rounded-pill fw-semibold d-inline-flex align-items-center gap-2"
               >
                 <i className="bi bi-telephone-fill" />
-                <span>{cta.callNow}</span>
+                <span>+91 9975959391</span>
+              </a>
+
+              <a
+                href="tel:+919975869391"
+                className="btn btn-outline-light px-4 py-3 rounded-pill fw-semibold d-inline-flex align-items-center gap-2"
+              >
+                <i className="bi bi-telephone-fill" />
+                <span>+91 9975869391</span>
               </a>
 
               <a

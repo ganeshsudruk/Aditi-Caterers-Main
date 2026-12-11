@@ -19,6 +19,8 @@ export default function TopBar() {
 
   const rawPhone = settings?.contact?.primaryPhone || '+91 9975959391';
   const telDigits = rawPhone.replace(/[^+\d]/g, '');
+  const rawSecondaryPhone = settings?.contact?.secondaryPhone || '+91 9975869391';
+  const secondaryTelDigits = rawSecondaryPhone.replace(/[^+\d]/g, '');
   const rawWhatsapp = settings?.contact?.whatsappNumber || rawPhone;
   const waDigits = rawWhatsapp.replace(/\D/g, '');
   const operatingHours = pickLocalized(settings?.business?.operatingHours, language, '');
@@ -46,6 +48,17 @@ export default function TopBar() {
             <i className="bi bi-telephone-fill" aria-hidden="true" />
             <span>{rawPhone}</span>
           </a>
+
+          {rawSecondaryPhone && (
+            <a
+              href={`tel:${secondaryTelDigits}`}
+              className="ac-topbar-link d-none d-sm-flex"
+              aria-label="Call Aditi Caterers alternate number"
+            >
+              <i className="bi bi-telephone-fill" aria-hidden="true" />
+              <span>{rawSecondaryPhone}</span>
+            </a>
+          )}
 
           {operatingHours && (
             <>

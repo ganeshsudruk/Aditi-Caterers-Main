@@ -144,7 +144,7 @@ const QuotationPreviewModal = ({ show, quotation, onClose, onEdit }) => {
               )}
               <button type="button" className="btn btn-sm btn-success" onClick={handleDownloadPdf}>
                 <i className="bi bi-file-earmark-arrow-down-fill me-1"></i>
-                {isMr ? 'कोटेशन डाउनलोड करा (PDF)' : 'Download Quotation'}
+                {isMr ? 'कोटेशन डाउनलोड करा' : 'Download Quotation'}
               </button>
               <button type="button" className="btn btn-sm btn-primary" onClick={handlePrint}>
                 <i className="bi bi-printer-fill me-1"></i> {qa.print || (isMr ? 'प्रिंट' : 'Print')}
@@ -178,8 +178,8 @@ const QuotationPreviewModal = ({ show, quotation, onClose, onEdit }) => {
                   </div>
                   <div>
                     {isMr
-                      ? 'फोन: +91 99759 59391 / +91 99758 69391 | ईमेल: aditicaterershevgaon@gmail.com'
-                      : 'Phone: +91 99759 59391 / +91 99758 69391 | Email: aditicaterershevgaon@gmail.com'}
+                      ? 'फोन: +91 99759 59391 / +91 99758 69391 | ईमेल: aditicaterersshevgaon@gmail.com'
+                      : 'Phone: +91 99759 59391 / +91 99758 69391 | Email: aditicaterersshevgaon@gmail.com'}
                   </div>
                 </div>
               </div>

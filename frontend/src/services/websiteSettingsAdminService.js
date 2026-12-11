@@ -20,8 +20,8 @@ export const DEFAULT_WEBSITE_SETTINGS = {
     },
     experienceYears: 15,
     address: {
-      en: 'Warur Bk, Shevgaon - 414502 ,  Maharashtra, Maharashtra',
-      mr: 'प्लॉट १४, आयडियल कॉलनी, कोथरूड, पुणे - ४११०३८, महाराष्ट्र',
+      en: 'Warur Bk, Shevgaon - 414502, Maharashtra',
+      mr: 'वरूर बुद्रुक, शेवगाव - ४१४५०२, महाराष्ट्र',
     },
     city: 'Pune',
     state: 'Maharashtra',
@@ -34,7 +34,7 @@ export const DEFAULT_WEBSITE_SETTINGS = {
   },
   contact: {
     primaryPhone: '+91 9975959391',
-    secondaryPhone: '+91 9822000000',
+    secondaryPhone: '+91 9975869391',
     whatsappNumber: '+91 9975959391',
     email: 'contact@aditicaterers.in',
     mapUrl: 'https://maps.google.com/?q=Kothrud+Pune',

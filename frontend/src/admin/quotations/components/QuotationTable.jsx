@@ -91,8 +91,8 @@ const QuotationTable = ({
   }
 
   return (
-    <div className="card shadow-sm border-0" ref={tableRef}>
-      <div className="table-responsive" style={{ overflow: 'visible' }}>
+    <div className="card shadow-sm border-0">
+      <div className="table-responsive">
         <table className="table table-hover align-middle mb-0">
           <thead className="table-light">
             <tr>

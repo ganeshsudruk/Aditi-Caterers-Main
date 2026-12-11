@@ -46,21 +46,21 @@ export default function AddReviewModal({ show, onClose, language }) {
     const trimmedMsg = reviewMessage.trim();
 
     if (!trimmedName) {
-      setError(isMr ? 'कृपया तुमचे नाव प्रविष्ट करा.' : 'Please enter your name.');
+      setError(isMr ? 'कृपया तुमचे नाव लिहा.' : 'Please enter your name.');
       return;
     }
     const digitsOnly = trimmedMobile.replace(/\D/g, '');
     if (!trimmedMobile || digitsOnly.length < 10 || digitsOnly.length > 15) {
       setError(
         isMr
-          ? 'कृपया वैध १०-अंकी मोबाईल नंबर प्रविष्ट करा.'
+          ? 'कृपया योग्य १०-अंकी मोबाईल नंबर लिहा.'
           : 'Please enter a valid 10-digit mobile number.'
       );
       return;
     }
     if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setError(
-        isMr ? 'कृपया वैध ईमेल पत्ता प्रविष्ट करा.' : 'Please enter a valid email address.'
+        isMr ? 'कृपया योग्य ईमेल पत्ता लिहा.' : 'Please enter a valid email address.'
       );
       return;
     }
@@ -75,7 +75,7 @@ export default function AddReviewModal({ show, onClose, language }) {
     if (!consent) {
       setError(
         isMr
-          ? 'अभिप्राय सबमिट करण्यासाठी कृपया संमती द्या.'
+          ? 'अभिप्राय पाठवण्यासाठी कृपया संमती द्या.'
           : 'Please agree to the consent checkbox to submit your review.'
       );
       return;

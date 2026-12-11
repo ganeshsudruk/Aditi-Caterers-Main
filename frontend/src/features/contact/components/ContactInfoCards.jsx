@@ -8,9 +8,15 @@ export default function ContactInfoCards() {
 
   const rawPhone = settings?.contact?.primaryPhone || info.phoneVal || '+91 9975959391';
   const telDigits = rawPhone.replace(/[^+\d]/g, '');
+  const rawSecondaryPhone = settings?.contact?.secondaryPhone || '+91 9975869391';
+  const secondaryTelDigits = rawSecondaryPhone.replace(/[^+\d]/g, '');
   const rawWhatsapp = settings?.contact?.whatsappNumber || info.whatsappVal || rawPhone;
   const waDigits = rawWhatsapp.replace(/\D/g, '');
-  const businessAddress = pickLocalized(settings?.business?.address, language, info.locationVal || 'Maharashtra State');
+  const defaultAddress =
+    language === 'mr'
+      ? 'वरूर बुद्रुक, शेवगाव - ४१४५०२, महाराष्ट्र'
+      : 'Warur Bk, Shevgaon - 414502, Maharashtra';
+  const businessAddress = pickLocalized(settings?.business?.address, language, defaultAddress);
   const subtitle = pickLocalized(
     settings?.contact?.contactMessage,
     language,
@@ -44,11 +50,20 @@ export default function ContactInfoCards() {
             <div className="ac-contact-card-value">
               <a
                 href={`tel:${telDigits}`}
-                className="text-decoration-none text-reset"
+                className="text-decoration-none text-reset d-block"
                 aria-label={`Call ${rawPhone}`}
               >
                 {rawPhone}
               </a>
+              {rawSecondaryPhone && (
+                <a
+                  href={`tel:${secondaryTelDigits}`}
+                  className="text-decoration-none text-reset d-block mt-1"
+                  aria-label={`Call ${rawSecondaryPhone}`}
+                >
+                  {rawSecondaryPhone}
+                </a>
+              )}
             </div>
             <p className="ac-contact-card-desc">
               {info.phoneNote || 'Available 7 days a week for enquiries'}
@@ -99,7 +114,7 @@ export default function ContactInfoCards() {
             </h3>
             <div className="ac-contact-card-value text-dark">{businessAddress}</div>
             <p className="ac-contact-card-desc">
-              {info.locationNote || 'Serving Pune, Satara, and surrounding districts'}
+              {info.locationNote || 'Serving Ahilyanaga and surrounding districts'}
             </p>
             <div className="mt-auto">
               <span className="badge bg-light text-secondary border px-3 py-2 w-100 text-wrap">

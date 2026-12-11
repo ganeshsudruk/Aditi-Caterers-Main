@@ -124,6 +124,11 @@
   .ac-topbar-right  { gap: 0.5rem; }
 }
 
+@media (max-width: 425px) {
+  .ac-topbar-inner  { padding: 0 0.75rem; font-size: 0.72rem; }
+  .ac-topbar-right .ac-social-btn { display: none; }
+}
+
 
 /* ============================================================
    MAIN NAVBAR WRAPPER  (sticky)

@@ -340,6 +340,20 @@
   }
 }
 
+@media (max-width: 575.98px) {
+  .ac-admin-header {
+    padding: 0 0.75rem;
+  }
+
+  .ac-admin-content {
+    padding: 1rem 0.75rem;
+  }
+
+  .ac-stat-card {
+    padding: 1rem;
+  }
+}
+
 /* ── Dashboard Cards & UI ──────────────────────────────────── */
 .ac-stat-card {
   background-color: #ffffff;

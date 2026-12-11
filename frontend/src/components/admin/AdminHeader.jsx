@@ -16,7 +16,7 @@ export default function AdminHeader({ onToggleSidebar }) {
 
   return (
     <header className="ac-admin-header" aria-label="Admin Page Header">
-      <div className="d-flex align-items-center gap-3">
+      <div className="d-flex align-items-center gap-2 gap-sm-3">
         <button
           type="button"
           className="btn btn-outline-secondary btn-sm d-lg-none"
@@ -31,7 +31,7 @@ export default function AdminHeader({ onToggleSidebar }) {
         </span>
       </div>
 
-      <div className="d-flex align-items-center gap-3">
+      <div className="d-flex align-items-center gap-2 gap-sm-3">
         {/* Common Navbar Refresh Button */}
         <button
           type="button"

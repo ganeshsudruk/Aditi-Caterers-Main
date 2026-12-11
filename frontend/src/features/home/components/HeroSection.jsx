@@ -27,6 +27,7 @@ export default function HeroSection({ data }) {
     heroImg;
 
   const rawPhone = settings?.contact?.primaryPhone || '+91 9975959391';
+  const rawSecondaryPhone = settings?.contact?.secondaryPhone || '+91 9975869391';
 
   return (
     <section className="ac-hero-section position-relative" aria-label="Hero">
@@ -95,7 +96,19 @@ export default function HeroSection({ data }) {
               </div>
               <div className="d-flex align-items-center gap-2">
                 <i className="bi bi-telephone-fill text-warning" />
-                <span>{rawPhone}</span>
+                <span>
+                  <a href={`tel:${rawPhone.replace(/[^+\d]/g, '')}`} className="text-white text-decoration-none">
+                    {rawPhone}
+                  </a>
+                  {rawSecondaryPhone && (
+                    <>
+                      {' / '}
+                      <a href={`tel:${rawSecondaryPhone.replace(/[^+\d]/g, '')}`} className="text-white text-decoration-none">
+                        {rawSecondaryPhone}
+                      </a>
+                    </>
+                  )}
+                </span>
               </div>
             </div>
 

@@ -48,10 +48,16 @@ export default function Footer() {
 
   const rawPhone = settings?.contact?.primaryPhone || '+91 9975959391';
   const telDigits = rawPhone.replace(/[^+\d]/g, '');
+  const rawSecondaryPhone = settings?.contact?.secondaryPhone || '+91 9975869391';
+  const secondaryTelDigits = rawSecondaryPhone.replace(/[^+\d]/g, '');
   const rawWhatsapp = settings?.contact?.whatsappNumber || rawPhone;
   const waDigits = rawWhatsapp.replace(/\D/g, '');
   const email = settings?.contact?.email || '';
-  const address = pickLocalized(settings?.business?.address, language, '');
+  const defaultAddress =
+    language === 'mr'
+      ? 'वरूर बुद्रुक, शेवगाव - ४१४५०२, महाराष्ट्र'
+      : 'Warur Bk, Shevgaon - 414502, Maharashtra';
+  const address = pickLocalized(settings?.business?.address, language, defaultAddress);
   const operatingHours = pickLocalized(settings?.business?.operatingHours, language, 'Mon–Sun: 9:00 AM – 8:00 PM');
 
   const socialLinks = (settings?.socialLinks || [])
@@ -149,9 +155,14 @@ export default function Footer() {
                 <i className="bi bi-telephone-fill ac-footer-icon" aria-hidden="true" />
                 <div>
                   <small className="text-white-50 d-block">{t.home?.contact?.phone || 'Phone Number'}</small>
-                  <a href={`tel:${telDigits}`} className="text-white text-decoration-none fw-medium">
+                  <a href={`tel:${telDigits}`} className="text-white text-decoration-none fw-medium d-block">
                     {rawPhone}
                   </a>
+                  {rawSecondaryPhone && (
+                    <a href={`tel:${secondaryTelDigits}`} className="text-white text-decoration-none fw-medium d-block">
+                      {rawSecondaryPhone}
+                    </a>
+                  )}
                 </div>
               </div>
               <div className="d-flex align-items-start gap-3 mb-3">

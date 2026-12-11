@@ -93,6 +93,14 @@ export default function PackageDetailOverview({ pkg }) {
                   <i className="bi bi-telephone-fill" />
                   <span>{language === 'mr' ? 'कॉल करा: +91 9975959391' : 'Call: +91 9975959391'}</span>
                 </a>
+
+                <a
+                  href="tel:+919975869391"
+                  className="btn ac-btn-outline-maroon py-2 rounded-3 text-center fw-semibold d-flex align-items-center justify-content-center gap-2"
+                >
+                  <i className="bi bi-telephone-fill" />
+                  <span>{language === 'mr' ? 'कॉल करा: +91 9975869391' : 'Call: +91 9975869391'}</span>
+                </a>
               </div>
             </div>
           </div>
